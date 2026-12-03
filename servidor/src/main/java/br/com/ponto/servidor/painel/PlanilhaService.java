@@ -85,6 +85,55 @@ public class PlanilhaService {
         }
     }
 
+    /** Escala no formato da planilha da loja: turnos nas linhas, dias nas colunas, nomes nas células. */
+    public byte[] gerarEscala(EscalaService.Periodo p, List<EscalaService.LinhaTurno> linhas) {
+        try (var wb = new XSSFWorkbook(); var saida = new ByteArrayOutputStream()) {
+            Font negrito = wb.createFont();
+            negrito.setBold(true);
+            CellStyle cabecalho = wb.createCellStyle();
+            cabecalho.setFont(negrito);
+            cabecalho.setWrapText(true);
+            CellStyle quebra = wb.createCellStyle();
+            quebra.setWrapText(true);
+            quebra.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.TOP);
+
+            Sheet aba = wb.createSheet("Escala");
+            var dias = p.dias();
+            Row topo = aba.createRow(0);
+            var c0 = topo.createCell(0);
+            c0.setCellValue("Turno");
+            c0.setCellStyle(cabecalho);
+            for (int i = 0; i < dias.size(); i++) {
+                var c = topo.createCell(i + 1);
+                c.setCellValue(fmt.diaSemana(dias.get(i)) + "\n" + dias.get(i).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")));
+                c.setCellStyle(cabecalho);
+            }
+            int r = 1;
+            for (var l : linhas) {
+                Row row = aba.createRow(r++);
+                var t = row.createCell(0);
+                t.setCellValue(l.folga() ? "FOLGA" : l.turno().getHorario() + "\n" + l.turno().getNome());
+                t.setCellStyle(cabecalho);
+                int maiorLista = 1;
+                for (int i = 0; i < dias.size(); i++) {
+                    List<String> nomes = l.nomes().get(dias.get(i));
+                    var c = row.createCell(i + 1);
+                    c.setCellValue(String.join("\n", nomes));
+                    c.setCellStyle(quebra);
+                    maiorLista = Math.max(maiorLista, nomes.size());
+                }
+                row.setHeightInPoints(Math.max(2, maiorLista) * 15f);
+            }
+            aba.setColumnWidth(0, 22 * 256);
+            for (int i = 1; i <= dias.size(); i++) aba.setColumnWidth(i, 14 * 256);
+            aba.createFreezePane(1, 1);
+            wb.write(saida);
+            return saida.toByteArray();
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
     private String horaDe(Espelho.Dia d, TipoMarcacao t) {
         Marcacao m = d.batida(t);
         if (m == null) return "";

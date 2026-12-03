@@ -4,7 +4,11 @@ import br.com.ponto.servidor.PontoServidorApplication;
 import br.com.ponto.servidor.dominio.Turno;
 import br.com.ponto.servidor.dominio.TurnoRepository;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,11 +31,13 @@ public class EscalaController {
 
     private final EscalaService escala;
     private final TurnoRepository turnos;
+    private final PlanilhaService planilha;
     private final Clock relogio;
 
-    public EscalaController(EscalaService escala, TurnoRepository turnos, Clock relogio) {
+    public EscalaController(EscalaService escala, TurnoRepository turnos, PlanilhaService planilha, Clock relogio) {
         this.escala = escala;
         this.turnos = turnos;
+        this.planilha = planilha;
         this.relogio = relogio;
     }
 
@@ -46,6 +52,17 @@ public class EscalaController {
         model.addAttribute("turnosAtivos", turnos.findByAtivoTrueOrderByEntradaAsc());
         model.addAttribute("turnos", turnos.findAllByOrderByAtivoDescEntradaAsc());
         return "escala";
+    }
+
+    @GetMapping("/painel/escala/planilha")
+    ResponseEntity<byte[]> baixar(@RequestParam(required = false) String mes, @RequestParam(required = false) Integer q) {
+        var p = periodo(mes, q);
+        byte[] xlsx = planilha.gerarEscala(p, escala.visaoPorTurno(p));
+        String nome = "escala-%s-%s.xlsx".formatted(p.mes(), p.quinzena() == 0 ? "mes" : p.quinzena() + "a-quinzena");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
     }
 
     @PostMapping("/painel/escala")

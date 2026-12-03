@@ -174,6 +174,8 @@ th.domingo { background: #EFE3F3; }
 .grade-escala select { min-height: 34px; padding: 0 6px; font-size: 13px; width: 78px; }
 .grade-escala select.folga { background: var(--roxo-claro); color: var(--roxo); font-weight: 700; }
 .grade-escala select.vazio { color: var(--suave); }
+.salvar-escala { display: flex; align-items: center; gap: 14px; }
+.nao-salvo { color: #9A5B00; font-weight: 700; font-size: 14px; }
 .legenda-turnos { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 14px; }
 .escala-dia { color: var(--suave); font-size: 13px; }
 td.atraso { color: #9A5B00; font-weight: 700; }

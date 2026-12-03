@@ -10,6 +10,7 @@
         <h1>Escala</h1>
         <div class="acoes">
             <nav th:replace="~{fragmentos :: navega-mes('/painel/escala')}"></nav>
+            <a class="botao primario" th:href="@{/painel/escala/planilha(mes=${mes}, q=${quinzena})}">Baixar escala</a>
         </div>
     </section>
 
@@ -23,7 +24,7 @@
     <section class="cartao">
         <div class="titulo-cartao">
             <h2>Como na planilha</h2>
-            <p class="dica">Montada sozinha a partir da grade abaixo.</p>
+            <p class="dica">Muda na hora conforme você monta a grade abaixo.</p>
         </div>
         <div class="rolagem">
             <table class="planilha-escala">
@@ -45,7 +46,7 @@
                         </th:block>
                         <strong th:if="${l.folga()}">Folga</strong>
                     </th>
-                    <td th:each="d : ${dias}">
+                    <td th:each="d : ${dias}" th:attr="data-turno=${l.folga() ? 'F' : l.turno().id},data-dia=${d}">
                         <span class="nome" th:each="n : ${l.nomes().get(d)}" th:text="${n}">ANNE</span>
                     </td>
                 </tr>
@@ -57,8 +58,8 @@
     <section class="cartao">
         <div class="titulo-cartao">
             <h2>Montar a escala</h2>
-            <p class="dica">Escolha o turno de cada pessoa em cada dia, ou "Folga". Depois clique em Salvar escala.
-                Dia com folga na escala não vira pendência na folha.</p>
+            <p class="dica">Em cada quadradinho, escolha o horário do turno ou <strong>Folga</strong> (qualquer dia da semana).
+                Depois clique em Salvar escala. Dia de folga na escala não vira pendência na folha.</p>
         </div>
         <p class="vazio neutro" th:if="${#lists.isEmpty(turnosAtivos)}">Cadastre pelo menos um turno lá embaixo para montar a escala.</p>
         <form th:unless="${#lists.isEmpty(turnosAtivos)}" th:action="@{/painel/escala}" method="post">
@@ -79,7 +80,7 @@
                     <tr th:each="l : ${grade}">
                         <th scope="row" th:text="${l.funcionario().nome}">Nome</th>
                         <td th:each="c : ${l.celulas()}">
-                            <select th:name="${c.campo()}" th:attr="aria-label=${l.funcionario().nome} + ' em ' + ${#temporals.format(c.data(), 'dd/MM')}"
+                            <select th:name="${c.campo()}" th:attr="aria-label=${l.funcionario().nome} + ' em ' + ${#temporals.format(c.data(), 'dd/MM')},data-dia=${c.data()},data-nome=${l.funcionario().nome}"
                                     th:classappend="${c.valor() == 'F'} ? 'folga' : (${c.valor() == ''} ? 'vazio' : '')">
                                 <option value="" th:selected="${c.valor() == ''}">—</option>
                                 <option value="F" th:selected="${c.valor() == 'F'}">Folga</option>
@@ -97,7 +98,10 @@
                     <span><strong th:text="${#temporals.format(t.entrada, 'HH:mm')}">08:30</strong> = <span th:text="${t.nome} + ', ' + ${t.horario}"></span></span>
                 </th:block>
             </p>
-            <button type="submit" class="primario">Salvar escala</button>
+            <div class="salvar-escala">
+                <button type="submit" class="primario">Salvar escala</button>
+                <span class="nao-salvo" id="nao-salvo" hidden>Mudanças ainda não salvas</span>
+            </div>
         </form>
     </section>
 
@@ -137,11 +141,26 @@
 </main>
 <script th:replace="~{fragmentos :: scripts}"></script>
 <script>
-    // Pinta a célula conforme a escolha, sem precisar salvar para ver.
-    document.querySelectorAll('.grade-escala select').forEach(function (s) {
+    // A cada mudança na grade: pinta a célula e remonta a visão "Como na planilha" sem precisar salvar.
+    var selects = document.querySelectorAll('.grade-escala select');
+    function remontar() {
+        document.querySelectorAll('.planilha-escala td[data-turno]').forEach(function (td) { td.textContent = ''; });
+        selects.forEach(function (s) {
+            if (!s.value) return;
+            var td = document.querySelector('.planilha-escala td[data-turno="' + s.value + '"][data-dia="' + s.dataset.dia + '"]');
+            if (!td) return;
+            var nome = document.createElement('span');
+            nome.className = 'nome';
+            nome.textContent = s.dataset.nome;
+            td.appendChild(nome);
+        });
+    }
+    selects.forEach(function (s) {
         s.addEventListener('change', function () {
             s.classList.toggle('folga', s.value === 'F');
             s.classList.toggle('vazio', s.value === '');
+            document.getElementById('nao-salvo').hidden = false;
+            remontar();
         });
     });
 </script>
