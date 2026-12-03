@@ -1,0 +1,22 @@
+# Gradle / build
+.gradle/
+build/
+app/build/
+.kotlin/
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Segredos (nunca subir)
+*.jks
+*.keystore
+.env

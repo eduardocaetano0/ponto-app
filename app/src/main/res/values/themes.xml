@@ -1,0 +1,9 @@
+<resources>
+    <color name="acai">#FF3B0F45</color>
+
+    <style name="Theme.Ponto" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/acai</item>
+        <item name="android:statusBarColor">@color/acai</item>
+        <item name="android:navigationBarColor">@color/acai</item>
+    </style>
+</resources>
