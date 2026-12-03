@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -34,13 +35,18 @@ public class PlanilhaService {
             negrito.setBold(true);
             CellStyle cabecalho = wb.createCellStyle();
             cabecalho.setFont(negrito);
+            // Horas como número (fração de dia) em [h]:mm: a contabilidade consegue somar no Excel.
+            CellStyle duracao = wb.createCellStyle();
+            duracao.setDataFormat(wb.createDataFormat().getFormat("[h]:mm"));
 
             Sheet resumo = wb.createSheet("Resumo");
             linha(resumo, 0, cabecalho, "Matrícula", "Nome", "Horas no mês", "Atraso no mês", "Pendências");
             int r = 1;
             for (Espelho e : espelhos) {
-                linha(resumo, r++, null, e.funcionario().getMatricula(), e.funcionario().getNome(),
-                        fmt.horas(e.total()), fmt.horas(e.totalAtraso()), String.valueOf(e.pendencias()));
+                Row row = linha(resumo, r++, null, e.funcionario().getMatricula(), e.funcionario().getNome());
+                horas(row, 2, e.total(), duracao);
+                horas(row, 3, e.totalAtraso(), duracao);
+                row.createCell(4).setCellValue(e.pendencias());
             }
             larguras(resumo, 5);
 
@@ -53,14 +59,16 @@ public class PlanilhaService {
                 linha(aba, 3, cabecalho, "Data", "Dia", "Escala", "Entrada", "Intervalo", "Retorno", "Saída", "Horas", "Atraso", "Ocorrência", "Pendência");
                 int i = 4;
                 for (Espelho.Dia d : e.dias()) {
-                    linha(aba, i++, null, fmt.data(d.data()), fmt.diaSemana(d.data()),
+                    Row row = linha(aba, i++, null, fmt.data(d.data()), fmt.diaSemana(d.data()),
                             d.escala() == null ? "" : d.escala().isFolga() ? "Folga" : d.escala().getTurno().getHorario(),
                             horaDe(d, TipoMarcacao.ENTRADA), horaDe(d, TipoMarcacao.INTERVALO),
                             horaDe(d, TipoMarcacao.RETORNO), horaDe(d, TipoMarcacao.SAIDA),
-                            fmt.horas(d.trabalhado()), fmt.horas(d.atraso()),
+                            "", "",
                             d.ocorrencia() == null ? "" : d.ocorrencia().getTipo().getRotulo()
                                     + (d.ocorrencia().getObservacao() == null ? "" : " - " + d.ocorrencia().getObservacao()),
                             d.pendencia() == null ? "" : d.pendencia());
+                    horas(row, 7, d.trabalhado(), duracao);
+                    horas(row, 8, d.atraso(), duracao);
                 }
 
                 i++;
@@ -145,13 +153,21 @@ public class PlanilhaService {
         return s == null ? "" : s;
     }
 
-    private static void linha(Sheet aba, int n, CellStyle estilo, String... valores) {
+    private static Row linha(Sheet aba, int n, CellStyle estilo, String... valores) {
         Row row = aba.createRow(n);
         for (int c = 0; c < valores.length; c++) {
             var cel = row.createCell(c);
             cel.setCellValue(valores[c]);
             if (estilo != null) cel.setCellStyle(estilo);
         }
+        return row;
+    }
+
+    /** Duração em fração de dia, que é como o Excel guarda horas. */
+    private static void horas(Row row, int coluna, Duration d, CellStyle duracao) {
+        var cel = row.createCell(coluna);
+        cel.setCellValue(d.toMinutes() / 1440.0);
+        cel.setCellStyle(duracao);
     }
 
     private static void larguras(Sheet aba, int colunas) {

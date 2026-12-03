@@ -44,7 +44,8 @@ public class SegurancaConfig {
     @Order(2)
     SecurityFilterChain painel(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
-                        .requestMatchers("/login", "/css/**", "/saude").permitAll()
+                        // /error liberado: senão o erro da API (401/409/422) vira redirect para /login.
+                        .requestMatchers("/login", "/css/**", "/saude", "/error").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/painel", true).permitAll())
                 .logout(l -> l.logoutSuccessUrl("/login?saiu"));

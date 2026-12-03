@@ -48,13 +48,27 @@ class EspelhoServiceTest {
 
     @Test
     void pendencias() {
-        assertEquals("Sem batida", EspelhoService.pendencia(DIA, HOJE, Set.of(), null));
-        assertEquals("Falta a saída", EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, INTERVALO, RETORNO), null));
-        assertEquals("Falta o retorno do intervalo", EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, INTERVALO, SAIDA), null));
-        assertEquals("Falta a entrada", EspelhoService.pendencia(DIA, HOJE, Set.of(SAIDA), null));
-        assertNull(EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, SAIDA), null));
-        assertNull(EspelhoService.pendencia(HOJE, HOJE, Set.of(), null), "hoje ainda está em andamento");
-        assertNull(EspelhoService.pendencia(HOJE.plusDays(1), HOJE, Set.of(), null), "dia futuro");
+        assertEquals("Sem batida", EspelhoService.pendencia(DIA, HOJE, batidas(), null));
+        assertEquals("Falta a saída", EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "08:00", INTERVALO, "12:00", RETORNO, "13:00"), null));
+        assertEquals("Falta o retorno do intervalo", EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "08:00", INTERVALO, "12:00", SAIDA, "17:00"), null));
+        assertEquals("Falta a entrada", EspelhoService.pendencia(DIA, HOJE, batidas(SAIDA, "17:00"), null));
+        assertNull(EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "08:00", SAIDA, "17:00"), null));
+        assertNull(EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "08:00", INTERVALO, "12:00", RETORNO, "13:00", SAIDA, "17:30"), null));
+        assertNull(EspelhoService.pendencia(HOJE, HOJE, batidas(), null), "hoje ainda está em andamento");
+        assertNull(EspelhoService.pendencia(HOJE.plusDays(1), HOJE, batidas(), null), "dia futuro");
+    }
+
+    @Test
+    void retornoSemIntervaloViraPendencia() {
+        // Sem o intervalo, a manhã não entra nas horas; o RH precisa ver para lançar a batida.
+        assertEquals("Falta o intervalo", EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "08:00", RETORNO, "13:00", SAIDA, "17:30"), null));
+    }
+
+    @Test
+    void batidasForaDeOrdemViramPendencia() {
+        assertEquals("Batidas fora de ordem", EspelhoService.pendencia(DIA, HOJE,
+                batidas(ENTRADA, "08:00", INTERVALO, "12:00", RETORNO, "11:00", SAIDA, "17:00"), null));
+        assertEquals("Batidas fora de ordem", EspelhoService.pendencia(DIA, HOJE, batidas(ENTRADA, "17:00", SAIDA, "08:00"), null));
     }
 
     @Test

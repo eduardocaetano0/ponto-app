@@ -137,5 +137,6 @@ public class Marcacao {
     public String getJustificativa() { return justificativa; }
     public String getAlteradoPor() { return alteradoPor; }
     public Long getSubstituiId() { return substituiId; }
-    public boolean temFoto() { return fotoSha256 != null; }
+    /** A imagem ainda existe (depois do prazo de retenção só fica o hash). */
+    public boolean temFoto() { return foto != null; }
 }

@@ -36,6 +36,16 @@ Todas as chamadas levam o cabeçalho `X-Terminal-Chave`.
 
 `idLocal` é gerado no celular para cada batida: se a fila offline reenviar, não duplica.
 
+O que a fila offline faz com cada resposta:
+
+| Código | Significa | Fila offline |
+|---|---|---|
+| 2xx | gravada (ou já estava gravada) | tira da fila |
+| 401 | chave do terminal errada | mantém e avisa (configuração do app) |
+| 403 | matrícula/CPF não conferem ou funcionário desativado | tira da fila e avisa o RH |
+| 409 / 422 | batida repetida no dia / hora fora da janela | tira da fila e avisa o RH |
+| 5xx ou sem rede | servidor fora | tenta de novo depois |
+
 ## Produção (Render + Supabase, grátis)
 1. **Supabase**: crie um projeto e copie os dados de conexão do Postgres.
 2. **Render**: "New Web Service" → este repositório → *Root Directory* `servidor` → *Runtime* Docker → plano Free.
@@ -48,8 +58,16 @@ Todas as chamadas levam o cabeçalho `X-Terminal-Chave`.
 | `TERMINAL_CHAVE` | uma senha longa e aleatória (a mesma vai no app) |
 | `PONTO_PAINEL_USUARIOS_CAROLINE` | senha da Caroline |
 | `PONTO_PAINEL_USUARIOS_LUIZ` | senha do Luiz |
+| `PONTO_FOTOS_RETENCAODIAS` | opcional; padrão `365` (dias que a foto do rosto fica guardada) |
 
 Nenhuma senha fica no código. Sem usuário do painel configurado, o servidor não sobe.
+
+**Banco:** em produção as tabelas são criadas pelo **Flyway** (`src/main/resources/db/migration`) e o
+Hibernate só confere se batem com as entidades (`ddl-auto=validate`). Mudou uma entidade? Crie um
+`V<n>__descricao.sql`. Um banco que já existia sem Flyway é marcado como versão 1 na primeira subida.
+
+**Fotos (LGPD):** todo dia às 3h o servidor apaga as fotos com mais de `PONTO_FOTOS_RETENCAODIAS` dias.
+A batida e o hash SHA-256 da foto continuam no registro.
 
 ## Ver com dados de exemplo
 ```bash

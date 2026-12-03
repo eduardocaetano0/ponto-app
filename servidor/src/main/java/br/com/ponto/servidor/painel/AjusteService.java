@@ -90,9 +90,14 @@ public class AjusteService {
         return ocorrencias.save(new Ocorrencia(f, dia, tipo, obs, usuario, relogio.instant()));
     }
 
+    /** Tira a ocorrência da folha sem apagar: fica guardado quem removeu, quando e o que era. */
     @Transactional
-    public void removerOcorrencia(Ocorrencia oc) {
-        ocorrencias.delete(oc);
+    public Ocorrencia removerOcorrencia(Long ocorrenciaId, String usuario) {
+        Ocorrencia oc = ocorrencias.findById(ocorrenciaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!oc.isRemovida()) {
+            oc.remover(usuario, relogio.instant());
+        }
+        return oc;
     }
 
     // Carrega dentro da transação: mudar uma entidade vinda de fora não seria gravado.

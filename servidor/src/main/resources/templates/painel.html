@@ -15,7 +15,7 @@
     </section>
 
     <section class="numeros">
-        <div class="numero"><span>Funcionários ativos</span><strong th:text="${#lists.size(espelhos)}">5</strong></div>
+        <div class="numero"><span>Funcionários ativos</span><strong th:text="${#lists.size(espelhos.?[funcionario().ativo])}">5</strong></div>
         <div class="numero" th:classappend="${totalPend > 0} ? 'alerta'">
             <span>Pendências no mês</span><strong th:text="${totalPend}">0</strong></div>
     </section>
@@ -37,7 +37,7 @@
             <table>
                 <thead><tr><th>Matrícula</th><th>Nome</th><th class="num">Horas</th><th class="num">Pendências</th><th></th></tr></thead>
                 <tbody>
-                <tr th:each="e : ${espelhos}">
+                <tr th:each="e : ${espelhos}" th:if="${e.funcionario().ativo}">
                     <td class="mono" th:text="${e.funcionario().matricula}">0001</td>
                     <td th:text="${e.funcionario().nome}">Nome</td>
                     <td class="num" th:text="${e.total().isZero()} ? '—' : ${@fmt.horas(e.total())}">0:00</td>

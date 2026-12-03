@@ -47,11 +47,12 @@ public class TerminalService {
         this.relogio = relogio;
     }
 
+    /** 403 (e não 401): o 401 fica só para a chave do terminal, assim a fila offline sabe que não adianta reenviar. */
     public Funcionario identificar(String matricula, String cpfInicio) {
         return funcionarios.findByMatricula(matricula)
                 .filter(Funcionario::isAtivo)
                 .filter(f -> f.getCpfInicio().equals(cpfInicio))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Matrícula ou CPF não conferem"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Matrícula ou CPF não conferem"));
     }
 
     public List<Marcacao> ativasDoDia(Funcionario f, LocalDate dia) {

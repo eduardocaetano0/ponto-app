@@ -61,7 +61,7 @@ class TerminalApiTest {
         mvc.perform(post("/api/terminal/identificar").contentType(MediaType.APPLICATION_JSON)
                         .header(TerminalChaveFilter.CABECALHO, CHAVE)
                         .content("{\"matricula\":\"0001\",\"cpfInicio\":\"9999\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test

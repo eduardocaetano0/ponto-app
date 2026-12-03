@@ -53,9 +53,12 @@ public class EspelhoService {
                 .stream().collect(Collectors.groupingBy(m -> m.getDataHora().toLocalDate()));
         Map<LocalDate, Ocorrencia> ocorrenciaPorDia = ocorrencias
                 .findByFuncionarioAndDataBetweenOrderByDataAsc(f, inicio, fim)
-                .stream().collect(Collectors.toMap(Ocorrencia::getData, Function.identity()));
+                .stream().filter(o -> !o.isRemovida())
+                .collect(Collectors.toMap(Ocorrencia::getData, Function.identity()));
         Map<LocalDate, Escala> escalaPorDia = escalas.findByFuncionarioAndDataBetween(f, inicio, fim)
                 .stream().collect(Collectors.toMap(Escala::getData, Function.identity()));
+        // Desligado: só cobra batida até o último dia em que bateu.
+        LocalDate ultimoDia = porDia.keySet().stream().max(LocalDate::compareTo).orElse(null);
 
         List<Espelho.Dia> dias = new ArrayList<>();
         Duration total = Duration.ZERO;
@@ -70,8 +73,9 @@ public class EspelhoService {
             Duration trabalhado = horasTrabalhadas(horas);
             Ocorrencia oc = ocorrenciaPorDia.get(d);
             Escala esc = escalaPorDia.get(d);
-            boolean naoCobra = (f.getInicio() != null && d.isBefore(f.getInicio())) || (esc != null && esc.isFolga());
-            String pend = naoCobra ? null : pendencia(d, hoje, horas.keySet(), oc);
+            boolean naoCobra = (f.getInicio() != null && d.isBefore(f.getInicio())) || (esc != null && esc.isFolga())
+                    || (!f.isAtivo() && (ultimoDia == null || d.isAfter(ultimoDia)));
+            String pend = naoCobra ? null : pendencia(d, hoje, horas, oc);
             Duration atraso = esc == null || esc.isFolga() ? Duration.ZERO
                     : atraso(d.atTime(esc.getTurno().getEntrada()), horas.get(TipoMarcacao.ENTRADA), tolerancia);
             dias.add(new Espelho.Dia(d, ativas, historico, oc, esc, trabalhado, atraso, pend));
@@ -80,10 +84,13 @@ public class EspelhoService {
         return new Espelho(f, mes, dias, total);
     }
 
-    /** Folha de todos os funcionários ativos (para pendências e planilha). */
+    /** Folha dos ativos e de quem foi desligado mas tem batida ou ocorrência no mês (para pendências e planilha). */
     @Transactional(readOnly = true)
     public List<Espelho> montarTodos(YearMonth mes, LocalDate hoje) {
-        return funcionarios.findByAtivoTrueOrderByNomeAsc().stream().map(f -> montar(f, mes, hoje)).toList();
+        return funcionarios.findAllByOrderByNomeAsc().stream().map(f -> montar(f, mes, hoje))
+                .filter(e -> e.funcionario().isAtivo()
+                        || e.dias().stream().anyMatch(d -> !d.historico().isEmpty() || d.ocorrencia() != null))
+                .toList();
     }
 
     /** Entrada→Intervalo + Retorno→Saída; sem intervalo, Entrada→Saída. Pares incompletos não contam. */
@@ -115,13 +122,23 @@ public class EspelhoService {
     /**
      * O que o RH precisa resolver nesse dia. Dias futuros e o dia de hoje (ainda em andamento)
      * não têm pendência. Dia com ocorrência lançada (folga, falta, atestado...) está resolvido.
+     * {@code horas} precisa ser um EnumMap: a ordem dos tipos é a ordem esperada das batidas.
      */
-    static String pendencia(LocalDate dia, LocalDate hoje, java.util.Set<TipoMarcacao> tipos, Ocorrencia oc) {
+    static String pendencia(LocalDate dia, LocalDate hoje, Map<TipoMarcacao, LocalDateTime> horas, Ocorrencia oc) {
         if (!dia.isBefore(hoje) || oc != null) return null;
+        var tipos = horas.keySet();
         if (tipos.isEmpty()) return "Sem batida";
         if (!tipos.contains(TipoMarcacao.ENTRADA)) return "Falta a entrada";
+        // Retorno sem intervalo: o par da manhã fica incompleto e as horas dela não contam.
+        if (tipos.contains(TipoMarcacao.RETORNO) && !tipos.contains(TipoMarcacao.INTERVALO)) return "Falta o intervalo";
         if (tipos.contains(TipoMarcacao.INTERVALO) && !tipos.contains(TipoMarcacao.RETORNO)) return "Falta o retorno do intervalo";
         if (!tipos.contains(TipoMarcacao.SAIDA)) return "Falta a saída";
+        LocalDateTime anterior = null;
+        for (LocalDateTime h : horas.values()) {
+            // Par invertido conta zero hora: precisa aparecer para o RH.
+            if (anterior != null && h.isBefore(anterior)) return "Batidas fora de ordem";
+            anterior = h;
+        }
         return null;
     }
 }

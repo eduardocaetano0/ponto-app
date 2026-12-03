@@ -4,7 +4,6 @@ import br.com.ponto.servidor.PontoServidorApplication;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
 import br.com.ponto.servidor.dominio.MarcacaoRepository;
-import br.com.ponto.servidor.dominio.OcorrenciaRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,18 +39,16 @@ public class PainelController {
 
     private final FuncionarioRepository funcionarios;
     private final MarcacaoRepository marcacoes;
-    private final OcorrenciaRepository ocorrencias;
     private final EspelhoService espelhos;
     private final AjusteService ajustes;
     private final PlanilhaService planilha;
     private final Clock relogio;
 
     public PainelController(FuncionarioRepository funcionarios, MarcacaoRepository marcacoes,
-                            OcorrenciaRepository ocorrencias, EspelhoService espelhos, AjusteService ajustes,
+                            EspelhoService espelhos, AjusteService ajustes,
                             PlanilhaService planilha, Clock relogio) {
         this.funcionarios = funcionarios;
         this.marcacoes = marcacoes;
-        this.ocorrencias = ocorrencias;
         this.espelhos = espelhos;
         this.ajustes = ajustes;
         this.planilha = planilha;
@@ -199,9 +196,8 @@ public class PainelController {
 
     @PostMapping("/painel/ocorrencias/{ocorrenciaId}/remover")
     String removerOcorrencia(@PathVariable Long ocorrenciaId, @RequestParam(required = false) String mes,
-                             RedirectAttributes ra) {
-        var oc = ocorrencias.findById(ocorrenciaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        ajustes.removerOcorrencia(oc);
+                             Principal quem, RedirectAttributes ra) {
+        var oc = ajustes.removerOcorrencia(ocorrenciaId, quem.getName());
         ra.addFlashAttribute("ok", "Ocorrência removida");
         return voltar(oc.getFuncionario().getId(), mes);
     }
