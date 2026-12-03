@@ -8,15 +8,34 @@
 </head>
 <body>
 <header th:fragment="topo" class="topo">
-    <a class="marca" th:href="@{/painel}">Registro de Ponto · RH</a>
-    <form th:action="@{/logout}" method="post">
-        <span th:text="${#authentication.name}">usuário</span>
-        <button type="submit" class="link">Sair</button>
+    <a class="marca" th:href="@{/painel}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Registro de Ponto <span>RH</span>
+    </a>
+    <form th:action="@{/logout}" method="post" class="usuario">
+        <span class="chip-usuario" th:text="${#authentication.name}">usuário</span>
+        <button type="submit" class="fantasma">Sair</button>
     </form>
 </header>
 <div th:fragment="avisos">
-    <p class="aviso ok" th:if="${ok}" th:text="${ok}"></p>
-    <p class="aviso erro" th:if="${erro}" th:text="${erro}"></p>
+    <p class="aviso ok" role="status" th:if="${ok}" th:text="${ok}"></p>
+    <p class="aviso erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
 </div>
+<!-- Botão que abre/fecha linhas marcadas como .recolhivel dentro do alvo -->
+<button th:fragment="alternar(alvo, abrir, fechar)" type="button" class="alternar" aria-expanded="false"
+        th:attr="data-alvo=${alvo},data-abrir=${abrir},data-fechar=${fechar}" th:text="${abrir}">Ver tudo</button>
+<script th:fragment="script-alternar">
+    // Sem JavaScript tudo fica aberto; com ele, as listas começam recolhidas.
+    document.querySelectorAll('.alternar').forEach(function (b) {
+        var alvo = document.querySelector(b.dataset.alvo);
+        if (!alvo || !alvo.querySelector('.recolhivel')) { b.hidden = true; return; }
+        alvo.classList.add('recolhido');
+        b.addEventListener('click', function () {
+            var aberto = alvo.classList.toggle('recolhido') === false;
+            b.setAttribute('aria-expanded', aberto);
+            b.textContent = aberto ? b.dataset.fechar : b.dataset.abrir;
+        });
+    });
+</script>
 </body>
 </html>

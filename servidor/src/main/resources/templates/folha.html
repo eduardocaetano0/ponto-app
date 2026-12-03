@@ -4,144 +4,168 @@
 <body th:with="f=${espelho.funcionario()}">
 <header th:replace="~{fragmentos :: topo}"></header>
 <main>
+    <a class="voltar" th:href="@{/painel(mes=${mes})}">← Voltar ao painel</a>
     <div th:replace="~{fragmentos :: avisos}"></div>
-    <p><a th:href="@{/painel(mes=${mes})}">← Voltar ao painel</a></p>
 
-    <section class="barra">
-        <h1>
-            <span th:text="${f.nome}">Nome</span>
-            <small th:text="'matrícula ' + ${f.matricula}">matrícula</small>
-        </h1>
-        <div class="mes">
-            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.minusMonths(1)})}">← Mês anterior</a>
-            <strong th:text="${#temporals.monthName(mes.atDay(1))} + ' de ' + ${mes.year}">mês</strong>
-            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.plusMonths(1)})}">Próximo mês →</a>
+    <section class="cabecalho">
+        <div class="pessoa">
+            <span class="avatar" th:text="${#strings.substring(f.nome, 0, 1)}">A</span>
+            <div>
+                <h1 th:text="${f.nome}">Nome</h1>
+                <p class="sobre">
+                    Matrícula <span class="mono" th:text="${f.matricula}">0001</span>
+                    <span th:class="${f.ativo} ? 'pilula verde' : 'pilula'" th:text="${f.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
+                </p>
+            </div>
         </div>
-        <p class="resumo">
-            Total: <strong th:text="${espelho.total().isZero()} ? '0:00' : ${@fmt.horas(espelho.total())}">0:00</strong> ·
-            Pendências: <strong th:text="${espelho.pendencias()}">0</strong>
-        </p>
+        <nav class="navega-mes" aria-label="Mês">
+            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.minusMonths(1)})}" aria-label="Mês anterior">‹</a>
+            <strong th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</strong>
+            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.plusMonths(1)})}" aria-label="Próximo mês">›</a>
+        </nav>
     </section>
 
-    <table class="folha">
-        <thead>
-        <tr><th>Dia</th><th th:each="t : ${tiposMarcacao}" th:text="${t.rotulo}">Tipo</th>
-            <th class="num">Horas</th><th>Ocorrência</th><th>Pendência</th><th></th></tr>
-        </thead>
-        <tbody>
-        <tr th:each="d : ${espelho.dias()}"
-            th:classappend="${d.pendencia() != null} ? 'pendente' : (${@fmt.fimDeSemana(d.data())} ? 'fds' : '')">
-            <td><span th:text="${#temporals.format(d.data(), 'dd/MM')}">01/12</span>
-                <small th:text="${@fmt.diaSemana(d.data())}">seg</small></td>
-            <td th:each="t : ${tiposMarcacao}" th:with="b=${d.batida(t)}">
-                <th:block th:if="${b != null}">
-                    <span th:text="${@fmt.hora(b.dataHora)}">08:00:00</span>
-                    <a th:if="${b.temFoto()}" class="tag" target="_blank"
-                       th:href="@{/painel/marcacoes/{id}/foto(id=${b.id})}">foto</a>
-                    <span th:if="${b.origem.name() == 'AJUSTE_RH'}" class="tag ajuste" th:title="${b.justificativa}">ajuste</span>
-                </th:block>
-            </td>
-            <td class="num" th:text="${@fmt.horas(d.trabalhado())}"></td>
-            <td>
-                <th:block th:if="${d.ocorrencia() != null}">
-                    <span th:text="${d.ocorrencia().tipo.rotulo}" th:title="${d.ocorrencia().observacao}">Folga</span>
-                    <form th:action="@{/painel/ocorrencias/{id}/remover(id=${d.ocorrencia().id})}" method="post" class="inline">
-                        <input type="hidden" name="mes" th:value="${mes}">
-                        <button type="submit" class="link" title="Remover ocorrência">remover</button>
-                    </form>
-                </th:block>
-            </td>
-            <td class="pend" th:text="${d.pendencia()}"></td>
-            <td><button type="button" class="link ajustar" th:attr="data-dia=${d.data()}">ajustar</button></td>
-        </tr>
-        </tbody>
-    </table>
+    <section class="numeros">
+        <div class="numero"><span>Horas no mês</span>
+            <strong th:text="${espelho.total().isZero()} ? '0:00' : ${@fmt.horas(espelho.total())}">0:00</strong></div>
+        <div class="numero" th:classappend="${espelho.pendencias() > 0} ? 'alerta'"><span>Pendências</span>
+            <strong th:text="${espelho.pendencias()}">0</strong></div>
+        <div class="numero"><span>Dias com folga, falta ou atestado</span>
+            <strong th:text="${#lists.size(espelho.dias().?[ocorrencia() != null])}">0</strong></div>
+    </section>
 
-    <div class="formularios">
-        <section id="form-batida">
+    <section class="cartao">
+        <div class="titulo-cartao">
+            <h2>Folha do mês</h2>
+            <p class="dica">Mostrando os últimos dias e os que têm pendência.</p>
+        </div>
+        <div class="rolagem">
+        <table class="folha" id="folha">
+            <thead>
+            <tr><th>Dia</th><th th:each="t : ${tiposMarcacao}" th:text="${t.rotulo}">Tipo</th>
+                <th class="num">Horas</th><th>Ocorrência</th><th>Pendência</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${espelho.dias()}"
+                th:classappend="${(visiveis.contains(d.data()) or d.pendencia() != null) ? '' : 'recolhivel'} + ' ' + ${d.pendencia() != null ? 'pendente' : (@fmt.fimDeSemana(d.data()) ? 'fds' : '')}">
+                <td class="dia"><strong th:text="${#temporals.format(d.data(), 'dd/MM')}">01/12</strong>
+                    <span th:text="${@fmt.diaSemana(d.data())}">seg</span></td>
+                <td th:each="t : ${tiposMarcacao}" th:with="b=${d.batida(t)}" class="hora">
+                    <th:block th:if="${b != null}">
+                        <span th:text="${@fmt.hora(b.dataHora)}">08:00:00</span>
+                        <a th:if="${b.temFoto()}" class="pilula" target="_blank" title="Ver a foto"
+                           th:href="@{/painel/marcacoes/{id}/foto(id=${b.id})}">foto</a>
+                        <span th:if="${b.origem.name() == 'AJUSTE_RH'}" class="pilula amarela" th:title="${b.justificativa}">RH</span>
+                    </th:block>
+                </td>
+                <td class="num" th:text="${@fmt.horas(d.trabalhado())}"></td>
+                <td>
+                    <th:block th:if="${d.ocorrencia() != null}">
+                        <span class="pilula roxa" th:text="${d.ocorrencia().tipo.rotulo}" th:title="${d.ocorrencia().observacao}">Folga</span>
+                        <form th:action="@{/painel/ocorrencias/{id}/remover(id=${d.ocorrencia().id})}" method="post" class="inline">
+                            <input type="hidden" name="mes" th:value="${mes}">
+                            <button type="submit" class="link" title="Remover esta ocorrência">remover</button>
+                        </form>
+                    </th:block>
+                </td>
+                <td class="pend" th:text="${d.pendencia()}"></td>
+                <td class="direita"><button type="button" class="link ajustar" th:attr="data-dia=${d.data()}">ajustar</button></td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+        <button th:replace="~{fragmentos :: alternar('#folha', 'Ver o mês inteiro ▾', 'Mostrar só os últimos dias ▴')}"></button>
+    </section>
+
+    <div class="duas-colunas">
+        <section class="cartao" id="form-batida">
             <h2>Lançar ou corrigir batida</h2>
             <p class="dica">Se já existir uma batida desse tipo no dia, ela é substituída e a original fica no histórico.</p>
-            <form th:action="@{/painel/funcionarios/{id}/batidas(id=${f.id})}" method="post">
+            <form th:action="@{/painel/funcionarios/{id}/batidas(id=${f.id})}" method="post" class="grade-form">
                 <input type="hidden" name="mes" th:value="${mes}">
-                <label>Dia <input type="date" name="data" class="dia" required></label>
+                <label>Dia <input type="date" name="data" class="dia-alvo" required></label>
                 <label>Tipo
                     <select name="tipo"><option th:each="t : ${tiposMarcacao}" th:value="${t}" th:text="${t.rotulo}"></option></select>
                 </label>
                 <label>Hora <input type="time" name="hora" step="1" required></label>
-                <label class="largo">Justificativa <input name="justificativa" maxlength="500" required
-                                                         placeholder="Ex.: esqueceu de bater a saída, confirmado com o gerente"></label>
-                <button type="submit">Lançar batida</button>
+                <label class="inteiro">Justificativa <input name="justificativa" maxlength="500" required
+                                                           placeholder="Ex.: esqueceu de bater a saída, confirmado com o gerente"></label>
+                <button type="submit" class="primario">Lançar batida</button>
             </form>
         </section>
 
-        <section id="form-ocorrencia">
+        <section class="cartao" id="form-ocorrencia">
             <h2>Folga, falta, atestado…</h2>
-            <p class="dica">Para programar folgas ou férias, use "até" para lançar vários dias de uma vez.</p>
-            <form th:action="@{/painel/funcionarios/{id}/ocorrencias(id=${f.id})}" method="post">
+            <p class="dica">Para programar folgas ou férias, preencha "até" e lance vários dias de uma vez.</p>
+            <form th:action="@{/painel/funcionarios/{id}/ocorrencias(id=${f.id})}" method="post" class="grade-form">
                 <input type="hidden" name="mes" th:value="${mes}">
-                <label>Dia <input type="date" name="data" class="dia" required></label>
+                <label>Dia <input type="date" name="data" class="dia-alvo" required></label>
                 <label>Até (opcional) <input type="date" name="ate"></label>
                 <label>Tipo
                     <select name="tipo"><option th:each="t : ${tiposOcorrencia}" th:value="${t}" th:text="${t.rotulo}"></option></select>
                 </label>
-                <label class="largo">Observação <input name="observacao" maxlength="500" placeholder="Ex.: trocou a folga com a Ana"></label>
-                <button type="submit">Lançar</button>
+                <label class="inteiro">Observação <input name="observacao" maxlength="500" placeholder="Ex.: trocou a folga com a Ana"></label>
+                <button type="submit" class="primario">Lançar</button>
             </form>
         </section>
     </div>
 
-    <details class="historico">
-        <summary>
-            <span class="titulo">Histórico de batidas do mês</span>
-            <span class="dica">inclui as desfeitas e corrigidas · aqui dá para tirar uma batida da folha</span>
-        </summary>
-        <p class="dica">A hora da batida é a hora em que a foto foi tirada.</p>
-        <table>
-            <thead><tr><th>Batida</th><th>Tipo</th><th>Recebida no servidor</th><th>Situação</th><th>Justificativa</th><th>Por</th><th></th></tr></thead>
+    <section class="cartao">
+        <div class="titulo-cartao">
+            <h2>Histórico de batidas</h2>
+            <p class="dica">Tudo o que foi batido no mês, inclusive desfeitas e corrigidas. "Tirar da folha" não apaga:
+                a batida para de contar nas horas, fica aqui riscada e pode voltar.</p>
+        </div>
+        <p class="vazio neutro" th:if="${#lists.isEmpty(historico)}">Nenhuma batida neste mês.</p>
+        <div class="rolagem" th:unless="${#lists.isEmpty(historico)}">
+        <table id="historico">
+            <thead><tr><th>Batida (hora da foto)</th><th>Tipo</th><th>Recebida no servidor</th><th>Situação</th><th>Justificativa</th><th>Por</th><th></th></tr></thead>
             <tbody>
-            <th:block th:each="d : ${espelho.dias()}">
-                <tr th:each="m : ${d.historico()}" th:classappend="${m.situacao.name() != 'ATIVA'} ? 'riscado'">
-                    <td th:text="${@fmt.dataHora(m.dataHora)}"></td>
-                    <td th:text="${m.tipo.rotulo}"></td>
-                    <td th:text="${@fmt.recebido(m.recebidoEm)}"></td>
-                    <td th:text="${@fmt.situacao(m)}"></td>
-                    <td th:text="${m.justificativa}"></td>
-                    <td th:text="${m.alteradoPor}"></td>
-                    <td>
-                        <form th:if="${m.situacao.name() == 'ATIVA'}" method="post" class="inline"
-                              th:action="@{/painel/marcacoes/{id}/desconsiderar(id=${m.id})}">
-                            <input type="hidden" name="mes" th:value="${mes}">
-                            <input name="justificativa" maxlength="500" required placeholder="Motivo">
-                            <button type="submit" class="secundario" title="A batida deixa de contar nas horas, mas fica aqui no histórico e pode voltar">Tirar da folha</button>
-                        </form>
-                        <form th:if="${m.situacao.name() == 'DESCONSIDERADA'}" method="post" class="inline"
-                              th:action="@{/painel/marcacoes/{id}/restaurar(id=${m.id})}">
-                            <input type="hidden" name="mes" th:value="${mes}">
-                            <button type="submit" class="secundario">Voltar para a folha</button>
-                        </form>
-                    </td>
-                </tr>
-            </th:block>
+            <tr th:each="m, it : ${historico}"
+                th:classappend="${it.index < it.size - 4 ? 'recolhivel' : ''} + ' ' + ${m.situacao.name() != 'ATIVA' ? 'riscado' : ''}">
+                <td class="mono" th:text="${@fmt.dataHora(m.dataHora)}"></td>
+                <td th:text="${m.tipo.rotulo}"></td>
+                <td class="mono" th:text="${@fmt.recebido(m.recebidoEm)}"></td>
+                <td><span th:class="${m.situacao.name() == 'ATIVA'} ? 'pilula verde' : 'pilula'" th:text="${@fmt.situacao(m)}"></span></td>
+                <td th:text="${m.justificativa}"></td>
+                <td th:text="${m.alteradoPor}"></td>
+                <td class="direita">
+                    <form th:if="${m.situacao.name() == 'ATIVA'}" method="post" class="inline"
+                          th:action="@{/painel/marcacoes/{id}/desconsiderar(id=${m.id})}">
+                        <input type="hidden" name="mes" th:value="${mes}">
+                        <input name="justificativa" maxlength="500" required placeholder="Motivo" aria-label="Motivo para tirar da folha">
+                        <button type="submit" class="secundario pequeno" title="A batida deixa de contar nas horas, mas fica aqui e pode voltar">Tirar da folha</button>
+                    </form>
+                    <form th:if="${m.situacao.name() == 'DESCONSIDERADA'}" method="post" class="inline"
+                          th:action="@{/painel/marcacoes/{id}/restaurar(id=${m.id})}">
+                        <input type="hidden" name="mes" th:value="${mes}">
+                        <button type="submit" class="secundario pequeno">Voltar para a folha</button>
+                    </form>
+                </td>
+            </tr>
             </tbody>
         </table>
-    </details>
+        </div>
+        <button th:replace="~{fragmentos :: alternar('#historico', 'Ver todo o histórico ▾', 'Mostrar só as últimas ▴')}"></button>
+    </section>
 
-    <section>
+    <section class="cartao">
         <h2>Cadastro</h2>
         <form th:action="@{/painel/funcionarios/{id}(id=${f.id})}" method="post" class="linha-form">
             <input type="hidden" name="mes" th:value="${mes}">
-            <label>Nome <input name="nome" th:value="${f.nome}" maxlength="120" required></label>
+            <label class="cresce">Nome <input name="nome" th:value="${f.nome}" maxlength="120" required></label>
             <label>4 primeiros números do CPF <input name="cpfInicio" th:value="${f.cpfInicio}" pattern="\d{4}" required></label>
             <label class="check"><input type="checkbox" name="ativo" value="true" th:checked="${f.ativo}"> Ativo</label>
             <button type="submit" class="secundario">Salvar cadastro</button>
         </form>
     </section>
 </main>
+<script th:replace="~{fragmentos :: script-alternar}"></script>
 <script>
     // "ajustar" numa linha preenche o dia nos dois formulários e rola até eles.
     document.querySelectorAll('.ajustar').forEach(function (b) {
         b.addEventListener('click', function () {
-            document.querySelectorAll('input.dia').forEach(function (i) { i.value = b.dataset.dia; });
+            document.querySelectorAll('input.dia-alvo').forEach(function (i) { i.value = b.dataset.dia; });
             document.getElementById('form-batida').scrollIntoView({behavior: 'smooth'});
         });
     });

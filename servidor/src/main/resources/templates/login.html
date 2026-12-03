@@ -3,6 +3,7 @@
 <head th:replace="~{fragmentos :: cabeca('Entrar')}"></head>
 <body class="tela-login">
 <main class="cartao-login">
+    <svg class="icone-login" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
     <h1>Registro de Ponto</h1>
     <p class="sub">Painel do RH</p>
     <p class="aviso erro" th:if="${param.error}">Usuário ou senha incorretos.</p>
@@ -10,7 +11,7 @@
     <form th:action="@{/login}" method="post">
         <label>Usuário <input name="username" autocomplete="username" required autofocus></label>
         <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit">Entrar</button>
+        <button type="submit" class="primario largo">Entrar</button>
     </form>
 </main>
 </body>

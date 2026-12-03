@@ -56,4 +56,17 @@ class EspelhoServiceTest {
         assertNull(EspelhoService.pendencia(HOJE, HOJE, Set.of(), null), "hoje ainda está em andamento");
         assertNull(EspelhoService.pendencia(HOJE.plusDays(1), HOJE, Set.of(), null), "dia futuro");
     }
+
+    @Test
+    void diasVisiveisComAFolhaRecolhida() {
+        var nov = java.time.YearMonth.of(2026, 11);
+        // mês passado: os 4 últimos dias do mês
+        assertEquals(Set.of(LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 28), LocalDate.of(2026, 11, 29), LocalDate.of(2026, 11, 30)),
+                PainelController.diasVisiveis(nov, HOJE));
+        // mês atual no dia 3: só os dias 1 a 3
+        assertEquals(Set.of(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2), HOJE),
+                PainelController.diasVisiveis(java.time.YearMonth.of(2026, 12), HOJE));
+        // mês futuro: os 4 primeiros
+        assertEquals(4, PainelController.diasVisiveis(java.time.YearMonth.of(2027, 1), HOJE).size());
+    }
 }

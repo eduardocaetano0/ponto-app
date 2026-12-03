@@ -30,6 +30,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Painel do RH: funcionários, folha do mês, ajustes, ocorrências, pendências e planilha. */
 @Controller
@@ -75,7 +78,9 @@ public class PainelController {
     String painel(@RequestParam(required = false) String mes, Model model) {
         YearMonth m = mes(mes);
         model.addAttribute("mes", m);
-        model.addAttribute("espelhos", espelhos.montarTodos(m, hoje()));
+        List<Espelho> todos = espelhos.montarTodos(m, hoje());
+        model.addAttribute("espelhos", todos);
+        model.addAttribute("totalPend", todos.stream().mapToLong(Espelho::pendencias).sum());
         model.addAttribute("funcionarios", funcionarios.findAllByOrderByNomeAsc());
         return "painel";
     }
@@ -116,7 +121,10 @@ public class PainelController {
     @GetMapping("/painel/funcionarios/{id}/folha")
     String folha(@PathVariable Long id, @RequestParam(required = false) String mes, Model model) {
         YearMonth m = mes(mes);
-        model.addAttribute("espelho", espelhos.montar(funcionario(id), m, hoje()));
+        Espelho e = espelhos.montar(funcionario(id), m, hoje());
+        model.addAttribute("espelho", e);
+        model.addAttribute("visiveis", diasVisiveis(m, hoje()));
+        model.addAttribute("historico", e.dias().stream().flatMap(d -> d.historico().stream()).toList());
         model.addAttribute("mes", m);
         model.addAttribute("tiposMarcacao", TipoMarcacao.values());
         model.addAttribute("tiposOcorrencia", TipoOcorrencia.values());
@@ -207,6 +215,14 @@ public class PainelController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(xlsx);
+    }
+
+    /** Dias que aparecem com a folha recolhida: os 4 mais recentes até hoje (mês futuro: os 4 primeiros). */
+    static Set<LocalDate> diasVisiveis(YearMonth mes, LocalDate hoje) {
+        LocalDate fim = mes.atEndOfMonth().isBefore(hoje) ? mes.atEndOfMonth() : hoje;
+        if (fim.isBefore(mes.atDay(1))) fim = mes.atDay(4);
+        LocalDate inicio = fim.minusDays(3).isBefore(mes.atDay(1)) ? mes.atDay(1) : fim.minusDays(3);
+        return inicio.datesUntil(fim.plusDays(1)).collect(Collectors.toSet());
     }
 
     private Long dono(Long marcacaoId) {
