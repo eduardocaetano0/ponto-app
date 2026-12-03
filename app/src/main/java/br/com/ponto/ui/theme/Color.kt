@@ -2,15 +2,14 @@ package br.com.ponto.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta inspirada no açaí da OAKBERRY (roxo profundo + roxo vivo + lilás).
-// São valores aproximados: se a loja tiver o manual de marca com os códigos
-// oficiais, troque só aqui que o app inteiro acompanha.
-val Acai = Color(0xFF3B0F45)        // fundo do painel do relógio
-val AcaiEscuro = Color(0xFF26082D)  // texto forte sobre fundo claro
-val Roxo = Color(0xFF6A2381)        // teclas e botões principais
-val RoxoVivo = Color(0xFF8E3FA8)    // destaques
-val Lilas = Color(0xFFF3EAF6)       // fundo da área do teclado
-val LilasMedio = Color(0xFFDCC8E6)  // visor vazio, tecla apagar
+// Cores do site da OAKBERRY (lidas de oakberry.com), as mesmas do painel do RH.
+// Os nomes ficaram os antigos para não mexer nas telas: "Lilas" agora é o creme da marca.
+val Acai = Color(0xFF4A1F60)        // roxo da marca: painel do relógio
+val AcaiEscuro = Color(0xFF240931)  // roxo quase preto: textos fortes
+val Roxo = Color(0xFF4A1F60)        // teclas e botões principais
+val RoxoVivo = Color(0xFF7D5393)    // roxo médio: destaques
+val Lilas = Color(0xFFF5EEE0)       // creme dos cartões da marca: fundo da área do teclado
+val LilasMedio = Color(0xFFE5DAC6)  // creme mais escuro: visor vazio, tecla apagar, textos sobre o roxo
 val Branco = Color(0xFFFFFFFF)
 
 // Cores de status (uso funcional, não decorativo)

@@ -1,5 +1,5 @@
 <resources>
-    <color name="acai">#FF3B0F45</color>
+    <color name="acai">#FF4A1F60</color>
 
     <style name="Theme.Ponto" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/acai</item>
