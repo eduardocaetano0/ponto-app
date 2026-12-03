@@ -82,15 +82,19 @@ public class PainelController {
         model.addAttribute("espelhos", todos);
         model.addAttribute("totalPend", todos.stream().mapToLong(Espelho::pendencias).sum());
         model.addAttribute("funcionarios", funcionarios.findAllByOrderByNomeAsc());
+        model.addAttribute("hoje", hoje());
         return "painel";
     }
 
     @PostMapping("/painel/funcionarios")
     String cadastrar(@RequestParam String matricula, @RequestParam String nome, @RequestParam String cpfInicio,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
                      RedirectAttributes ra) {
         try {
             validarFuncionario(matricula, nome, cpfInicio);
-            funcionarios.save(new Funcionario(matricula.trim(), nome.trim(), cpfInicio.trim()));
+            Funcionario novo = new Funcionario(matricula.trim(), nome.trim(), cpfInicio.trim());
+            novo.setInicio(inicio == null ? hoje() : inicio);
+            funcionarios.save(novo);
             ra.addFlashAttribute("ok", "Funcionário " + nome.trim() + " cadastrado");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("erro", e.getMessage());
@@ -102,14 +106,16 @@ public class PainelController {
 
     @PostMapping("/painel/funcionarios/{id}")
     String editar(@PathVariable Long id, @RequestParam String nome, @RequestParam String cpfInicio,
-                  @RequestParam(defaultValue = "false") boolean ativo, @RequestParam(required = false) String mes,
-                  RedirectAttributes ra) {
+                  @RequestParam(defaultValue = "false") boolean ativo,
+                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+                  @RequestParam(required = false) String mes, RedirectAttributes ra) {
         Funcionario f = funcionario(id);
         try {
             validarFuncionario(f.getMatricula(), nome, cpfInicio);
             f.setNome(nome.trim());
             f.setCpfInicio(cpfInicio.trim());
             f.setAtivo(ativo);
+            f.setInicio(inicio);
             funcionarios.save(f);
             ra.addFlashAttribute("ok", "Cadastro atualizado");
         } catch (IllegalArgumentException e) {

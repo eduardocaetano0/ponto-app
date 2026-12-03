@@ -15,6 +15,7 @@
                 <p class="sobre">
                     Matrícula <span class="mono" th:text="${f.matricula}">0001</span>
                     <span th:class="${f.ativo} ? 'pilula verde' : 'pilula'" th:text="${f.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
+                    <span th:if="${f.inicio != null}" th:text="'desde ' + ${@fmt.data(f.inicio)}">desde 01/12/2026</span>
                 </p>
             </div>
         </div>
@@ -151,6 +152,7 @@
             <input type="hidden" name="mes" th:value="${mes}">
             <label class="cresce">Nome <input name="nome" th:value="${f.nome}" maxlength="120" required></label>
             <label>4 primeiros números do CPF <input name="cpfInicio" th:value="${f.cpfInicio}" pattern="\d{4}" required></label>
+            <label>Começou em <input type="date" name="inicio" th:value="${f.inicio}"></label>
             <label class="check"><input type="checkbox" name="ativo" value="true" th:checked="${f.ativo}"> Ativo</label>
             <button type="submit" class="secundario">Salvar cadastro</button>
         </form>

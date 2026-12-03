@@ -30,6 +30,7 @@
                     <label class="nome">Nome <input name="nome" maxlength="120" required></label>
                     <label class="curto">Início do CPF <input name="cpfInicio" inputmode="numeric" pattern="\d{4}" required
                                                              placeholder="4 números" title="Os 4 primeiros números do CPF"></label>
+                    <label class="curto">Começou em <input type="date" name="inicio" th:value="${hoje}" required></label>
                     <button type="submit" class="primario">Cadastrar</button>
                 </form>
             </details>

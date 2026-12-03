@@ -59,7 +59,9 @@ public class EspelhoService {
 
             Duration trabalhado = horasTrabalhadas(horas);
             Ocorrencia oc = ocorrenciaPorDia.get(d);
-            dias.add(new Espelho.Dia(d, ativas, historico, oc, trabalhado, pendencia(d, hoje, horas.keySet(), oc)));
+            boolean antesDoInicio = f.getInicio() != null && d.isBefore(f.getInicio());
+            String pend = antesDoInicio ? null : pendencia(d, hoje, horas.keySet(), oc);
+            dias.add(new Espelho.Dia(d, ativas, historico, oc, trabalhado, pend));
             total = total.plus(trabalhado);
         }
         return new Espelho(f, mes, dias, total);

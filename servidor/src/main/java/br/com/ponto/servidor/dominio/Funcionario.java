@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import java.time.LocalDate;
+
 @Entity
 public class Funcionario {
 
@@ -26,6 +28,9 @@ public class Funcionario {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    /** Primeiro dia de trabalho: antes dele a folha não cobra batida. Vazio = sem limite. */
+    private LocalDate inicio;
+
     protected Funcionario() {
     }
 
@@ -40,8 +45,10 @@ public class Funcionario {
     public String getNome() { return nome; }
     public String getCpfInicio() { return cpfInicio; }
     public boolean isAtivo() { return ativo; }
+    public LocalDate getInicio() { return inicio; }
 
     public void setNome(String nome) { this.nome = nome; }
     public void setCpfInicio(String cpfInicio) { this.cpfInicio = cpfInicio; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public void setInicio(LocalDate inicio) { this.inicio = inicio; }
 }
