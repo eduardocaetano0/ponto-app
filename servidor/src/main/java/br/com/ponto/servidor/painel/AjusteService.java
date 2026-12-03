@@ -55,7 +55,7 @@ public class AjusteService {
         if (m.getSituacao() != Marcacao.Situacao.ATIVA) {
             throw new IllegalArgumentException("Essa batida já não vale na folha");
         }
-        m.mudarSituacao(Marcacao.Situacao.DESCONSIDERADA, usuario, justificativa.trim());
+        m.mudarSituacao(Marcacao.Situacao.DESCONSIDERADA, usuario, "Tirada da folha por " + usuario + ": " + justificativa.trim());
         return m;
     }
 
@@ -74,8 +74,7 @@ public class AjusteService {
             throw new IllegalArgumentException("Já existe outra batida de " + m.getTipo().getRotulo()
                     + " valendo nesse dia. Tire ela da folha antes.");
         }
-        String nota = "Voltou para a folha (tinha sido tirada: " + m.getJustificativa() + ")";
-        m.mudarSituacao(Marcacao.Situacao.ATIVA, usuario, nota.length() > 500 ? nota.substring(0, 500) : nota);
+        m.mudarSituacao(Marcacao.Situacao.ATIVA, usuario, "Voltou para a folha por " + usuario);
         return m;
     }
 

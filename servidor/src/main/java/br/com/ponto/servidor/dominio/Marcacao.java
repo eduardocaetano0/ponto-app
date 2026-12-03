@@ -72,7 +72,8 @@ public class Marcacao {
     @Column(nullable = false, length = 20)
     private Situacao situacao = Situacao.ATIVA;
 
-    @Column(length = 500)
+    /** Cada mudança soma seu motivo aqui (cabem umas 4 de 500 letras). */
+    @Column(length = 2000)
     private String justificativa;
 
     /** Usuário do painel que fez o ajuste, ou "funcionário" quando desfeita no terminal. */
@@ -117,7 +118,9 @@ public class Marcacao {
         this.situacao = nova;
         this.alteradoPor = usuario;
         if (justificativa != null) {
-            this.justificativa = justificativa;
+            // Soma ao motivo anterior em vez de trocar: o histórico precisa mostrar por que a batida foi lançada.
+            String junto = this.justificativa == null ? justificativa : this.justificativa + " | " + justificativa;
+            this.justificativa = junto.length() > 2000 ? junto.substring(0, 2000) : junto;
         }
     }
 

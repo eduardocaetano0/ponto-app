@@ -27,13 +27,17 @@ class AjusteServiceTest {
     void tirarDaFolhaEVoltarFicamGravados() {
         Funcionario f = funcionarios.save(new Funcionario("7001", "Teste Ajuste", "1111"));
         LocalDateTime dia = LocalDateTime.of(2026, 11, 10, 8, 0);
-        Marcacao m = ajustes.lancarBatida(f, dia, TipoMarcacao.ENTRADA, "teste", "caroline");
+        Marcacao m = ajustes.lancarBatida(f, dia, TipoMarcacao.ENTRADA, "esqueceu, confirmado com o gerente", "caroline");
 
-        ajustes.desconsiderar(m.getId(), "bateu errado", "caroline");
+        ajustes.desconsiderar(m.getId(), "bateu errado", "luiz");
         assertEquals(Marcacao.Situacao.DESCONSIDERADA, marcacoes.findById(m.getId()).orElseThrow().getSituacao());
 
         ajustes.restaurar(m.getId(), "caroline");
-        assertEquals(Marcacao.Situacao.ATIVA, marcacoes.findById(m.getId()).orElseThrow().getSituacao());
+        Marcacao depois = marcacoes.findById(m.getId()).orElseThrow();
+        assertEquals(Marcacao.Situacao.ATIVA, depois.getSituacao());
+        // O motivo original do lançamento não pode sumir quando a batida é tirada e volta.
+        assertEquals("esqueceu, confirmado com o gerente | Tirada da folha por luiz: bateu errado"
+                + " | Voltou para a folha por caroline", depois.getJustificativa());
     }
 
     @Test
