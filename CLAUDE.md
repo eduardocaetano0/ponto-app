@@ -152,10 +152,22 @@ Pontos abertos das revisões:
 - `TerminalService.registrar`: o reenvio pelo `idLocal` devolve a batida antes de conferir
   a matrícula. Conferir primeiro (gravidade baixa; exige a chave do terminal).
 - O login do painel não trava após muitas senhas erradas: usar senhas longas para Caroline e Luiz.
+  (Decisão do dono: sem limite de tentativas no terminal, sem modo quiosque travado e sem
+  conferência do relógio do celular.)
 - Turno com intervalo maior que a duração gera horas previstas negativas.
-- `ddl-auto=update` não aumenta coluna existente: se o banco de produção já tiver dados,
-  ajustar à mão a coluna `justificativa` para 2000.
+- Falta o `gradlew` / `gradle-wrapper.jar` no repositório (gerar com `gradle wrapper --gradle-version 8.14.3`).
+
+Mudanças da revisão de dez/2026:
+- `/error` liberado na segurança: erros da API (401/403/409/422) chegam ao celular em vez de virar
+  redirect para o login. CPF errado agora é **403**; 401 é só a chave do terminal.
+- Folha: "Falta o intervalo" (retorno sem intervalo) e "Batidas fora de ordem" viram pendência;
+  desligado no meio do mês continua na planilha e nas pendências até o último dia que bateu.
+- Ocorrência não é mais apagada: `removidaPor/removidaEm` e `historico` (quem trocou/removeu e o que era).
+- Planilha: horas e atraso como número (`[h]:mm`), somáveis no Excel.
+- Flyway em produção e nos testes (`db/migration`), `ddl-auto=validate` no prod; dev continua com `update`.
+- Fotos apagadas depois de `ponto.fotos.retencao-dias` (365), o hash fica. Mensagens de erro só no dev.
+- App: foto 640x480 JPEG 80, câmera não fica ligada ao sair da tela, CPF mascarado, release assinado
+  via `local.properties`.
 
 Atalhos registrados no código:
 - `app/.../data/Repositorios.kt`: fotos só no aparelho até o app falar com o servidor.
-- `servidor/.../application.properties`: `ddl-auto=update` em vez de Flyway até o esquema estabilizar.

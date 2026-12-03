@@ -16,9 +16,28 @@ Sem uso por 30 s nas telas de CPF/marcação, volta para a matrícula.
 **Teste:** matrícula `0001`, CPF começando com `1234`.
 
 ## Como rodar
-1. Abra a pasta `PontoApp` no Android Studio (File › Open).
+1. Abra a raiz deste repositório no Android Studio (File › Open).
 2. Aguarde o Gradle sincronizar (baixa SDK e dependências na primeira vez). Se ele sugerir atualizar versões de plugin, pode aceitar.
 3. Rode num emulador (deite-o) ou no celular com depuração USB ligada.
+
+## APK para o celular da loja (release assinado)
+O celular da loja deve rodar o APK **release**, não o debug. Crie uma vez a chave (fora do repositório):
+
+```bash
+keytool -genkeypair -v -keystore ponto-release.jks -alias ponto -keyalg RSA -keysize 2048 -validity 10000
+```
+
+e ponha no `local.properties` (que não vai para o git):
+
+```properties
+ponto.keystore=C:/caminho/ponto-release.jks
+ponto.keystore.senha=...
+ponto.chave.alias=ponto
+ponto.chave.senha=...
+```
+
+Depois: `gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+Guarde o `.jks` e as senhas num lugar seguro: sem eles não dá para atualizar o app instalado.
 
 ## Onde mexer
 | O quê | Arquivo |
@@ -29,11 +48,12 @@ Sem uso por 30 s nas telas de CPF/marcação, volta para a matrícula.
 | Regras do fluxo | `ui/PontoViewModel.kt` |
 | Telas | `ui/PontoApp.kt` e `ui/components/` |
 
-## Próximos passos sugeridos
-- API em Spring Boot (funcionários + marcações) e trocar os repositórios por chamadas Retrofit.
-- Área de admin (cadastro, relatório do dia, exportar espelho de ponto).
-- Modo quiosque (fixar tela / app dono do dispositivo) para ninguém sair do app.
-- Hora do servidor em vez da hora do celular, para evitar marcação com relógio alterado.
+## Servidor e painel do RH
+Ficam em [`servidor/`](servidor/README.md) (Spring Boot): API do celular, folha, ajustes, escala e planilhas.
+O CI (GitHub Actions) roda os testes do servidor e do app a cada push.
+
+## Próximos passos
+- Ligar o app ao servidor (Retrofit) com fila offline (WorkManager), seguindo a tabela de códigos em `servidor/README.md`.
 
 ## Créditos
 - `AGENTS.md` vem do projeto [ponytail](https://github.com/DietrichGebert/ponytail), licença MIT (ver `licenses/ponytail-LICENSE`).
