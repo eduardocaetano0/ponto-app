@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -17,7 +19,8 @@ android {
     }
 
     // Assinatura do APK da loja: senhas no local.properties (fora do git) ou em variáveis de ambiente.
-    val segredos = java.util.Properties().apply {
+    // Import no topo: dentro de android { }, "java" é a extensão do Gradle, não o pacote.
+    val segredos = Properties().apply {
         rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
     }
     fun segredo(chave: String, env: String): String? = segredos.getProperty(chave) ?: System.getenv(env)
