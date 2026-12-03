@@ -21,8 +21,9 @@ public class Foto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // bytea: tipo binário do PostgreSQL (Supabase); o H2 do modo dev também aceita.
     @JdbcTypeCode(SqlTypes.VARBINARY)
-    @Column(nullable = false, length = 5_000_000)
+    @Column(nullable = false, columnDefinition = "bytea")
     private byte[] dados;
 
     protected Foto() {
