@@ -7,15 +7,13 @@
     <div th:replace="~{fragmentos :: avisos}"></div>
 
     <section class="cabecalho">
-        <div>
-            <p class="sobre">Ponto do mês</p>
-            <h1 th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</h1>
-        </div>
+        <h1>Ponto da equipe</h1>
         <div class="acoes">
-            <form method="get" th:action="@{/painel}" class="mes">
-                <input type="month" name="mes" th:value="${mes}" aria-label="Mês">
-                <button type="submit" class="secundario">Ver mês</button>
-            </form>
+            <nav class="navega-mes" aria-label="Mês">
+                <a class="botao secundario" th:href="@{/painel(mes=${mes.minusMonths(1)})}" aria-label="Mês anterior">‹</a>
+                <strong th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</strong>
+                <a class="botao secundario" th:href="@{/painel(mes=${mes.plusMonths(1)})}" aria-label="Próximo mês">›</a>
+            </nav>
             <a class="botao primario" th:href="@{/painel/planilha(mes=${mes})}">Baixar planilha</a>
         </div>
     </section>
