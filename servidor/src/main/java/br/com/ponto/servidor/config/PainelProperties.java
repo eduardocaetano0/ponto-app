@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * Usuários do painel do RH (nome -> senha), vindos de variáveis de ambiente em produção.
- * Ex.: PONTO_PAINEL_USUARIOS_CAROLINE=senha.
+ * Ex.: PONTO_PAINEL_USUARIOS_<NOME>=senha.
  */
 @ConfigurationProperties("ponto.painel")
 public record PainelProperties(Map<String, String> usuarios) {
