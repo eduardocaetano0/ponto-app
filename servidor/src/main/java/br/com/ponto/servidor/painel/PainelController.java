@@ -1,0 +1,225 @@
+package br.com.ponto.servidor.painel;
+
+import br.com.ponto.servidor.PontoServidorApplication;
+import br.com.ponto.servidor.dominio.Funcionario;
+import br.com.ponto.servidor.dominio.FuncionarioRepository;
+import br.com.ponto.servidor.dominio.MarcacaoRepository;
+import br.com.ponto.servidor.dominio.OcorrenciaRepository;
+import br.com.ponto.servidor.dominio.TipoMarcacao;
+import br.com.ponto.servidor.dominio.TipoOcorrencia;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.security.Principal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+
+/** Painel do RH: funcionários, folha do mês, ajustes, ocorrências, pendências e planilha. */
+@Controller
+public class PainelController {
+
+    private final FuncionarioRepository funcionarios;
+    private final MarcacaoRepository marcacoes;
+    private final OcorrenciaRepository ocorrencias;
+    private final EspelhoService espelhos;
+    private final AjusteService ajustes;
+    private final PlanilhaService planilha;
+    private final Clock relogio;
+
+    public PainelController(FuncionarioRepository funcionarios, MarcacaoRepository marcacoes,
+                            OcorrenciaRepository ocorrencias, EspelhoService espelhos, AjusteService ajustes,
+                            PlanilhaService planilha, Clock relogio) {
+        this.funcionarios = funcionarios;
+        this.marcacoes = marcacoes;
+        this.ocorrencias = ocorrencias;
+        this.espelhos = espelhos;
+        this.ajustes = ajustes;
+        this.planilha = planilha;
+        this.relogio = relogio;
+    }
+
+    @GetMapping("/")
+    String inicio() {
+        return "redirect:/painel";
+    }
+
+    @GetMapping("/saude")
+    @ResponseBody
+    String saude() {
+        return "ok";
+    }
+
+    @GetMapping("/login")
+    String login() {
+        return "login";
+    }
+
+    @GetMapping("/painel")
+    String painel(@RequestParam(required = false) String mes, Model model) {
+        YearMonth m = mes(mes);
+        model.addAttribute("mes", m);
+        model.addAttribute("espelhos", espelhos.montarTodos(m, hoje()));
+        model.addAttribute("funcionarios", funcionarios.findAllByOrderByNomeAsc());
+        return "painel";
+    }
+
+    @PostMapping("/painel/funcionarios")
+    String cadastrar(@RequestParam String matricula, @RequestParam String nome, @RequestParam String cpfInicio,
+                     RedirectAttributes ra) {
+        try {
+            validarFuncionario(matricula, nome, cpfInicio);
+            funcionarios.save(new Funcionario(matricula.trim(), nome.trim(), cpfInicio.trim()));
+            ra.addFlashAttribute("ok", "Funcionário " + nome.trim() + " cadastrado");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            ra.addFlashAttribute("erro", "Já existe um funcionário com a matrícula " + matricula);
+        }
+        return "redirect:/painel";
+    }
+
+    @PostMapping("/painel/funcionarios/{id}")
+    String editar(@PathVariable Long id, @RequestParam String nome, @RequestParam String cpfInicio,
+                  @RequestParam(defaultValue = "false") boolean ativo, @RequestParam(required = false) String mes,
+                  RedirectAttributes ra) {
+        Funcionario f = funcionario(id);
+        try {
+            validarFuncionario(f.getMatricula(), nome, cpfInicio);
+            f.setNome(nome.trim());
+            f.setCpfInicio(cpfInicio.trim());
+            f.setAtivo(ativo);
+            funcionarios.save(f);
+            ra.addFlashAttribute("ok", "Cadastro atualizado");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+        }
+        return voltar(id, mes);
+    }
+
+    @GetMapping("/painel/funcionarios/{id}/folha")
+    String folha(@PathVariable Long id, @RequestParam(required = false) String mes, Model model) {
+        YearMonth m = mes(mes);
+        model.addAttribute("espelho", espelhos.montar(funcionario(id), m, hoje()));
+        model.addAttribute("mes", m);
+        model.addAttribute("tiposMarcacao", TipoMarcacao.values());
+        model.addAttribute("tiposOcorrencia", TipoOcorrencia.values());
+        return "folha";
+    }
+
+    @PostMapping("/painel/funcionarios/{id}/batidas")
+    String lancarBatida(@PathVariable Long id,
+                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora,
+                        @RequestParam TipoMarcacao tipo, @RequestParam String justificativa,
+                        @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
+        try {
+            ajustes.lancarBatida(funcionario(id), data.atTime(hora), tipo, justificativa, quem.getName());
+            ra.addFlashAttribute("ok", tipo.getRotulo() + " de " + data.getDayOfMonth() + "/" + data.getMonthValue() + " lançada");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+        }
+        return voltar(id, mes);
+    }
+
+    @PostMapping("/painel/marcacoes/{marcacaoId}/desconsiderar")
+    String desconsiderar(@PathVariable Long marcacaoId, @RequestParam String justificativa,
+                         @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
+        var m = marcacoes.findById(marcacaoId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        try {
+            ajustes.desconsiderar(m, justificativa, quem.getName());
+            ra.addFlashAttribute("ok", "Batida tirada da folha");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+        }
+        return voltar(m.getFuncionario().getId(), mes);
+    }
+
+    @PostMapping("/painel/funcionarios/{id}/ocorrencias")
+    String lancarOcorrencia(@PathVariable Long id,
+                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+                            @RequestParam TipoOcorrencia tipo, @RequestParam(required = false) String observacao,
+                            @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
+        LocalDate fim = ate == null ? data : ate;
+        if (fim.isBefore(data) || fim.isAfter(data.plusDays(62))) {
+            ra.addFlashAttribute("erro", "Período inválido (máximo de 2 meses de uma vez)");
+            return voltar(id, mes);
+        }
+        Funcionario f = funcionario(id);
+        for (LocalDate d = data; !d.isAfter(fim); d = d.plusDays(1)) {
+            ajustes.lancarOcorrencia(f, d, tipo, observacao, quem.getName());
+        }
+        ra.addFlashAttribute("ok", tipo.getRotulo() + " lançada");
+        return voltar(id, mes);
+    }
+
+    @PostMapping("/painel/ocorrencias/{ocorrenciaId}/remover")
+    String removerOcorrencia(@PathVariable Long ocorrenciaId, @RequestParam(required = false) String mes,
+                             RedirectAttributes ra) {
+        var oc = ocorrencias.findById(ocorrenciaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        ajustes.removerOcorrencia(oc);
+        ra.addFlashAttribute("ok", "Ocorrência removida");
+        return voltar(oc.getFuncionario().getId(), mes);
+    }
+
+    @GetMapping("/painel/marcacoes/{marcacaoId}/foto")
+    ResponseEntity<byte[]> foto(@PathVariable Long marcacaoId) {
+        byte[] dados = marcacoes.fotoDe(marcacaoId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(dados);
+    }
+
+    @GetMapping("/painel/planilha")
+    ResponseEntity<byte[]> baixarPlanilha(@RequestParam(required = false) String mes) {
+        YearMonth m = mes(mes);
+        byte[] xlsx = planilha.gerar(espelhos.montarTodos(m, hoje()));
+        String nome = "ponto-%d-%02d.xlsx".formatted(m.getYear(), m.getMonthValue());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
+    }
+
+    private Funcionario funcionario(Long id) {
+        return funcionarios.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(relogio.withZone(PontoServidorApplication.FUSO));
+    }
+
+    private YearMonth mes(String texto) {
+        if (texto == null || texto.isBlank()) return YearMonth.from(hoje());
+        try {
+            return YearMonth.parse(texto);
+        } catch (DateTimeParseException e) {
+            return YearMonth.from(hoje());
+        }
+    }
+
+    private static String voltar(Long id, String mes) {
+        return "redirect:/painel/funcionarios/" + id + "/folha" + (mes == null || !mes.matches("\\d{4}-\\d{2}") ? "" : "?mes=" + mes);
+    }
+
+    private static void validarFuncionario(String matricula, String nome, String cpfInicio) {
+        if (matricula == null || !matricula.trim().matches("\\d{1,10}")) throw new IllegalArgumentException("Matrícula: só números, até 10 dígitos");
+        if (nome == null || nome.isBlank() || nome.length() > 120) throw new IllegalArgumentException("Informe o nome");
+        if (cpfInicio == null || !cpfInicio.trim().matches("\\d{4}")) throw new IllegalArgumentException("CPF: os 4 primeiros números");
+    }
+}

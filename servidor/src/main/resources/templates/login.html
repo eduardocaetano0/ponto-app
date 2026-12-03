@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragmentos :: cabeca('Entrar')}"></head>
+<body class="tela-login">
+<main class="cartao-login">
+    <h1>Registro de Ponto</h1>
+    <p class="sub">Painel do RH</p>
+    <p class="aviso erro" th:if="${param.error}">Usuário ou senha incorretos.</p>
+    <p class="aviso ok" th:if="${param.saiu}">Você saiu do painel.</p>
+    <form th:action="@{/login}" method="post">
+        <label>Usuário <input name="username" autocomplete="username" required autofocus></label>
+        <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Entrar</button>
+    </form>
+</main>
+</body>
+</html>

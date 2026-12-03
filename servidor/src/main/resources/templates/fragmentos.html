@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:fragment="cabeca(titulo)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · Ponto'">Ponto</title>
+    <link rel="stylesheet" th:href="@{/css/painel.css}">
+</head>
+<body>
+<header th:fragment="topo" class="topo">
+    <a class="marca" th:href="@{/painel}">Registro de Ponto · RH</a>
+    <form th:action="@{/logout}" method="post">
+        <span th:text="${#authentication.name}">usuário</span>
+        <button type="submit" class="link">Sair</button>
+    </form>
+</header>
+<div th:fragment="avisos">
+    <p class="aviso ok" th:if="${ok}" th:text="${ok}"></p>
+    <p class="aviso erro" th:if="${erro}" th:text="${erro}"></p>
+</div>
+</body>
+</html>

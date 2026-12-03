@@ -20,3 +20,7 @@ Thumbs.db
 *.jks
 *.keystore
 .env
+
+# Servidor
+servidor/target/
+servidor/dados/

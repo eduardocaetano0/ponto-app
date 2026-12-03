@@ -1,0 +1,53 @@
+/* Mesma paleta açaí do app */
+:root { --acai: #3B0F45; --acai-escuro: #26082D; --roxo: #6A2381; --lilas: #F3EAF6; --lilas-medio: #DCC8E6;
+        --verde: #2E9A5A; --verde-claro: #E2F3E8; --erro: #D7263D; --erro-claro: #FBE3E6; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; color: var(--acai-escuro); background: var(--lilas); }
+main { max-width: 1200px; margin: 0 auto; padding: 16px 20px 64px; }
+h1 { font-size: 26px; margin: 0; } h1 small { font-size: 15px; font-weight: 500; color: var(--roxo); margin-left: 8px; }
+h2 { font-size: 19px; margin: 28px 0 8px; } h3 { margin: 20px 0 8px; }
+a { color: var(--roxo); }
+.topo { display: flex; justify-content: space-between; align-items: center; background: var(--acai); color: #fff; padding: 12px 20px; }
+.topo .marca { color: #fff; font-weight: 700; text-decoration: none; }
+.topo form { display: flex; gap: 12px; align-items: center; }
+.topo .link { color: var(--lilas-medio); }
+.barra { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 8px 0 16px; }
+.mes { display: flex; gap: 8px; align-items: center; }
+.resumo { margin: 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--lilas-medio); text-align: left; vertical-align: top; }
+th { background: var(--lilas-medio); font-size: 13px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.folha td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.fds td { background: #faf6fb; color: #7a6380; }
+tr.pendente td { background: var(--erro-claro); }
+td.pend { color: var(--erro); font-weight: 600; }
+tr.riscado td { color: #8a7a8f; text-decoration: line-through; }
+tr.riscado td:last-child, tr.riscado td:nth-child(5) { text-decoration: none; }
+tr.inativo td { color: #8a7a8f; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--lilas); text-decoration: none; margin-left: 4px; }
+.tag.ajuste { background: #fff3c4; }
+button, .botao { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--roxo); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; min-height: 40px; }
+.secundario { background: #fff; color: var(--roxo); border: 1.5px solid var(--roxo); }
+button.link { background: none; border: 0; color: var(--roxo); padding: 0; min-height: 0; font-weight: 500; text-decoration: underline; }
+input, select { font: inherit; padding: 8px 10px; border: 1.5px solid var(--lilas-medio); border-radius: 8px; background: #fff; min-height: 40px; }
+input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #ffb020; outline-offset: 1px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+label.check { flex-direction: row; align-items: center; }
+.linha-form, .formularios form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 32px; }
+.formularios form { background: #fff; padding: 16px; border-radius: 10px; }
+label.largo { flex: 1 1 100%; }
+form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.dica { margin: 0 0 8px; color: #6b5872; font-size: 13px; }
+.aviso { padding: 10px 14px; border-radius: 10px; margin: 12px 0; font-weight: 600; }
+.aviso.ok { background: var(--verde-claro); color: var(--verde); }
+.aviso.erro { background: var(--erro-claro); color: var(--erro); }
+.pendencias { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pendencias a { display: flex; gap: 12px; background: #fff; padding: 8px 12px; border-radius: 8px; text-decoration: none; color: inherit; }
+.pendencias em { color: var(--erro); font-style: normal; font-weight: 600; margin-left: auto; }
+.vazio { color: var(--verde); font-weight: 600; }
+.tela-login { display: grid; place-items: center; min-height: 100vh; background: var(--acai); }
+.cartao-login { background: #fff; padding: 32px; border-radius: 16px; width: min(380px, 92vw); }
+.cartao-login form { display: grid; gap: 14px; } .sub { margin: 0 0 16px; color: var(--roxo); }
+@media (max-width: 700px) { .folha { display: block; overflow-x: auto; } .formularios { grid-template-columns: 1fr; } }

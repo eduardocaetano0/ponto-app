@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragmentos :: cabeca('Painel')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: avisos}"></div>
+
+    <section class="barra">
+        <h1 th:text="'Ponto de ' + ${#temporals.monthName(mes.atDay(1))} + ' de ' + ${mes.year}">Ponto do mês</h1>
+        <form method="get" th:action="@{/painel}" class="mes">
+            <input type="month" name="mes" th:value="${mes}">
+            <button type="submit" class="secundario">Ver mês</button>
+        </form>
+        <a class="botao" th:href="@{/painel/planilha(mes=${mes})}">Baixar planilha do mês</a>
+    </section>
+
+    <section>
+        <h2>Pendências</h2>
+        <p class="vazio" th:if="${#lists.isEmpty(espelhos.?[pendencias() > 0])}">Nenhuma pendência neste mês.</p>
+        <ul class="pendencias">
+            <th:block th:each="e : ${espelhos}">
+                <li th:each="d : ${e.dias()}" th:if="${d.pendencia() != null}">
+                    <a th:href="@{/painel/funcionarios/{id}/folha(id=${e.funcionario().id}, mes=${mes})}">
+                        <strong th:text="${e.funcionario().nome}">Nome</strong>
+                        <span th:text="${@fmt.data(d.data())} + ' (' + ${@fmt.diaSemana(d.data())} + ')'">01/12</span>
+                        <em th:text="${d.pendencia()}">Sem batida</em>
+                    </a>
+                </li>
+            </th:block>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Funcionários</h2>
+        <table>
+            <thead><tr><th>Matrícula</th><th>Nome</th><th class="num">Horas no mês</th><th class="num">Pendências</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="e : ${espelhos}">
+                <td th:text="${e.funcionario().matricula}">0001</td>
+                <td th:text="${e.funcionario().nome}">Nome</td>
+                <td class="num" th:text="${@fmt.horas(e.total())}">0:00</td>
+                <td class="num" th:text="${e.pendencias()}">0</td>
+                <td><a th:href="@{/painel/funcionarios/{id}/folha(id=${e.funcionario().id}, mes=${mes})}">Abrir folha</a></td>
+            </tr>
+            <tr th:each="f : ${funcionarios}" th:if="${!f.ativo}" class="inativo">
+                <td th:text="${f.matricula}"></td>
+                <td th:text="${f.nome} + ' (inativo)'"></td>
+                <td></td><td></td>
+                <td><a th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes})}">Abrir folha</a></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h3>Cadastrar funcionário</h3>
+        <form th:action="@{/painel/funcionarios}" method="post" class="linha-form">
+            <label>Matrícula <input name="matricula" inputmode="numeric" pattern="\d{1,10}" required></label>
+            <label>Nome <input name="nome" maxlength="120" required></label>
+            <label>4 primeiros números do CPF <input name="cpfInicio" inputmode="numeric" pattern="\d{4}" required></label>
+            <button type="submit">Cadastrar</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

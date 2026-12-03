@@ -1,0 +1,59 @@
+package br.com.ponto.servidor.painel;
+
+import br.com.ponto.servidor.dominio.TipoMarcacao;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+
+import static br.com.ponto.servidor.dominio.TipoMarcacao.ENTRADA;
+import static br.com.ponto.servidor.dominio.TipoMarcacao.INTERVALO;
+import static br.com.ponto.servidor.dominio.TipoMarcacao.RETORNO;
+import static br.com.ponto.servidor.dominio.TipoMarcacao.SAIDA;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class EspelhoServiceTest {
+
+    private static final LocalDate DIA = LocalDate.of(2026, 12, 1);
+    private static final LocalDate HOJE = LocalDate.of(2026, 12, 3);
+
+    private static Map<TipoMarcacao, LocalDateTime> batidas(Object... tipoEHora) {
+        Map<TipoMarcacao, LocalDateTime> m = new EnumMap<>(TipoMarcacao.class);
+        for (int i = 0; i < tipoEHora.length; i += 2) {
+            m.put((TipoMarcacao) tipoEHora[i], DIA.atTime(java.time.LocalTime.parse((String) tipoEHora[i + 1])));
+        }
+        return m;
+    }
+
+    @Test
+    void diaCompletoDescontaOIntervalo() {
+        var h = batidas(ENTRADA, "08:00", INTERVALO, "12:00", RETORNO, "13:00", SAIDA, "17:30");
+        assertEquals(Duration.ofMinutes(8 * 60 + 30), EspelhoService.horasTrabalhadas(h));
+    }
+
+    @Test
+    void semIntervaloContaEntradaASaida() {
+        assertEquals(Duration.ofHours(6), EspelhoService.horasTrabalhadas(batidas(ENTRADA, "09:00", SAIDA, "15:00")));
+    }
+
+    @Test
+    void parIncompletoNaoConta() {
+        assertEquals(Duration.ofHours(4), EspelhoService.horasTrabalhadas(batidas(ENTRADA, "08:00", INTERVALO, "12:00", RETORNO, "13:00")));
+    }
+
+    @Test
+    void pendencias() {
+        assertEquals("Sem batida", EspelhoService.pendencia(DIA, HOJE, Set.of(), null));
+        assertEquals("Falta a saída", EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, INTERVALO, RETORNO), null));
+        assertEquals("Falta o retorno do intervalo", EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, INTERVALO, SAIDA), null));
+        assertEquals("Falta a entrada", EspelhoService.pendencia(DIA, HOJE, Set.of(SAIDA), null));
+        assertNull(EspelhoService.pendencia(DIA, HOJE, Set.of(ENTRADA, SAIDA), null));
+        assertNull(EspelhoService.pendencia(HOJE, HOJE, Set.of(), null), "hoje ainda está em andamento");
+        assertNull(EspelhoService.pendencia(HOJE.plusDays(1), HOJE, Set.of(), null), "dia futuro");
+    }
+}

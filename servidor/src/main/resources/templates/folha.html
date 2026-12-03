@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragmentos :: cabeca('Folha')}"></head>
+<body th:with="f=${espelho.funcionario()}">
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: avisos}"></div>
+    <p><a th:href="@{/painel(mes=${mes})}">← Voltar ao painel</a></p>
+
+    <section class="barra">
+        <h1>
+            <span th:text="${f.nome}">Nome</span>
+            <small th:text="'matrícula ' + ${f.matricula}">matrícula</small>
+        </h1>
+        <div class="mes">
+            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.minusMonths(1)})}">← Mês anterior</a>
+            <strong th:text="${#temporals.monthName(mes.atDay(1))} + ' de ' + ${mes.year}">mês</strong>
+            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.plusMonths(1)})}">Próximo mês →</a>
+        </div>
+        <p class="resumo">
+            Total: <strong th:text="${espelho.total().isZero()} ? '0:00' : ${@fmt.horas(espelho.total())}">0:00</strong> ·
+            Pendências: <strong th:text="${espelho.pendencias()}">0</strong>
+        </p>
+    </section>
+
+    <table class="folha">
+        <thead>
+        <tr><th>Dia</th><th th:each="t : ${tiposMarcacao}" th:text="${t.rotulo}">Tipo</th>
+            <th class="num">Horas</th><th>Ocorrência</th><th>Pendência</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="d : ${espelho.dias()}"
+            th:classappend="${d.pendencia() != null} ? 'pendente' : (${@fmt.fimDeSemana(d.data())} ? 'fds' : '')">
+            <td><span th:text="${#temporals.format(d.data(), 'dd/MM')}">01/12</span>
+                <small th:text="${@fmt.diaSemana(d.data())}">seg</small></td>
+            <td th:each="t : ${tiposMarcacao}" th:with="b=${d.batida(t)}">
+                <th:block th:if="${b != null}">
+                    <span th:text="${@fmt.hora(b.dataHora)}">08:00:00</span>
+                    <a th:if="${b.temFoto()}" class="tag" target="_blank"
+                       th:href="@{/painel/marcacoes/{id}/foto(id=${b.id})}">foto</a>
+                    <span th:if="${b.origem.name() == 'AJUSTE_RH'}" class="tag ajuste" th:title="${b.justificativa}">ajuste</span>
+                </th:block>
+            </td>
+            <td class="num" th:text="${@fmt.horas(d.trabalhado())}"></td>
+            <td>
+                <th:block th:if="${d.ocorrencia() != null}">
+                    <span th:text="${d.ocorrencia().tipo.rotulo}" th:title="${d.ocorrencia().observacao}">Folga</span>
+                    <form th:action="@{/painel/ocorrencias/{id}/remover(id=${d.ocorrencia().id})}" method="post" class="inline">
+                        <input type="hidden" name="mes" th:value="${mes}">
+                        <button type="submit" class="link" title="Remover ocorrência">remover</button>
+                    </form>
+                </th:block>
+            </td>
+            <td class="pend" th:text="${d.pendencia()}"></td>
+            <td><button type="button" class="link ajustar" th:attr="data-dia=${d.data()}">ajustar</button></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="formularios">
+        <section id="form-batida">
+            <h2>Lançar ou corrigir batida</h2>
+            <p class="dica">Se já existir uma batida desse tipo no dia, ela é substituída e a original fica no histórico.</p>
+            <form th:action="@{/painel/funcionarios/{id}/batidas(id=${f.id})}" method="post">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <label>Dia <input type="date" name="data" class="dia" required></label>
+                <label>Tipo
+                    <select name="tipo"><option th:each="t : ${tiposMarcacao}" th:value="${t}" th:text="${t.rotulo}"></option></select>
+                </label>
+                <label>Hora <input type="time" name="hora" step="1" required></label>
+                <label class="largo">Justificativa <input name="justificativa" maxlength="500" required
+                                                         placeholder="Ex.: esqueceu de bater a saída, confirmado com o gerente"></label>
+                <button type="submit">Lançar batida</button>
+            </form>
+        </section>
+
+        <section id="form-ocorrencia">
+            <h2>Folga, falta, atestado…</h2>
+            <p class="dica">Para programar folgas ou férias, use "até" para lançar vários dias de uma vez.</p>
+            <form th:action="@{/painel/funcionarios/{id}/ocorrencias(id=${f.id})}" method="post">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <label>Dia <input type="date" name="data" class="dia" required></label>
+                <label>Até (opcional) <input type="date" name="ate"></label>
+                <label>Tipo
+                    <select name="tipo"><option th:each="t : ${tiposOcorrencia}" th:value="${t}" th:text="${t.rotulo}"></option></select>
+                </label>
+                <label class="largo">Observação <input name="observacao" maxlength="500" placeholder="Ex.: trocou a folga com a Ana"></label>
+                <button type="submit">Lançar</button>
+            </form>
+        </section>
+    </div>
+
+    <section>
+        <h2>Todas as batidas do mês</h2>
+        <p class="dica">Inclui as desfeitas e corrigidas. A hora da batida é a hora em que a foto foi tirada.</p>
+        <table>
+            <thead><tr><th>Batida</th><th>Tipo</th><th>Recebida no servidor</th><th>Situação</th><th>Justificativa</th><th>Por</th><th></th></tr></thead>
+            <tbody>
+            <th:block th:each="d : ${espelho.dias()}">
+                <tr th:each="m : ${d.historico()}" th:classappend="${m.situacao.name() != 'ATIVA'} ? 'riscado'">
+                    <td th:text="${@fmt.dataHora(m.dataHora)}"></td>
+                    <td th:text="${m.tipo.rotulo}"></td>
+                    <td th:text="${@fmt.recebido(m.recebidoEm)}"></td>
+                    <td th:text="${m.situacao.name() == 'ATIVA'} ? (${m.origem.name() == 'AJUSTE_RH'} ? 'Vale (ajuste do RH)' : 'Vale') : ${m.situacao.name()}"></td>
+                    <td th:text="${m.justificativa}"></td>
+                    <td th:text="${m.alteradoPor}"></td>
+                    <td>
+                        <form th:if="${m.situacao.name() == 'ATIVA'}" method="post" class="inline"
+                              th:action="@{/painel/marcacoes/{id}/desconsiderar(id=${m.id})}">
+                            <input type="hidden" name="mes" th:value="${mes}">
+                            <input name="justificativa" maxlength="500" required placeholder="Motivo">
+                            <button type="submit" class="secundario">Tirar da folha</button>
+                        </form>
+                    </td>
+                </tr>
+            </th:block>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Cadastro</h2>
+        <form th:action="@{/painel/funcionarios/{id}(id=${f.id})}" method="post" class="linha-form">
+            <input type="hidden" name="mes" th:value="${mes}">
+            <label>Nome <input name="nome" th:value="${f.nome}" maxlength="120" required></label>
+            <label>4 primeiros números do CPF <input name="cpfInicio" th:value="${f.cpfInicio}" pattern="\d{4}" required></label>
+            <label class="check"><input type="checkbox" name="ativo" value="true" th:checked="${f.ativo}"> Ativo</label>
+            <button type="submit" class="secundario">Salvar cadastro</button>
+        </form>
+    </section>
+</main>
+<script>
+    // "ajustar" numa linha preenche o dia nos dois formulários e rola até eles.
+    document.querySelectorAll('.ajustar').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('input.dia').forEach(function (i) { i.value = b.dataset.dia; });
+            document.getElementById('form-batida').scrollIntoView({behavior: 'smooth'});
+        });
+    });
+</script>
+</body>
+</html>
