@@ -1,5 +1,7 @@
 package br.com.ponto.servidor.painel;
 
+import br.com.ponto.servidor.dominio.Escala;
+import br.com.ponto.servidor.dominio.EscalaRepository;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
 import br.com.ponto.servidor.dominio.Marcacao;
@@ -7,6 +9,7 @@ import br.com.ponto.servidor.dominio.MarcacaoRepository;
 import br.com.ponto.servidor.dominio.Ocorrencia;
 import br.com.ponto.servidor.dominio.OcorrenciaRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +31,17 @@ public class EspelhoService {
     private final MarcacaoRepository marcacoes;
     private final OcorrenciaRepository ocorrencias;
     private final FuncionarioRepository funcionarios;
+    private final EscalaRepository escalas;
+    private final Duration tolerancia;
 
     public EspelhoService(MarcacaoRepository marcacoes, OcorrenciaRepository ocorrencias,
-                          FuncionarioRepository funcionarios) {
+                          FuncionarioRepository funcionarios, EscalaRepository escalas,
+                          @Value("${ponto.tolerancia-atraso-minutos:10}") int toleranciaMinutos) {
         this.marcacoes = marcacoes;
         this.ocorrencias = ocorrencias;
         this.funcionarios = funcionarios;
+        this.escalas = escalas;
+        this.tolerancia = Duration.ofMinutes(toleranciaMinutos);
     }
 
     @Transactional(readOnly = true)
@@ -46,6 +54,8 @@ public class EspelhoService {
         Map<LocalDate, Ocorrencia> ocorrenciaPorDia = ocorrencias
                 .findByFuncionarioAndDataBetweenOrderByDataAsc(f, inicio, fim)
                 .stream().collect(Collectors.toMap(Ocorrencia::getData, Function.identity()));
+        Map<LocalDate, Escala> escalaPorDia = escalas.findByFuncionarioAndDataBetween(f, inicio, fim)
+                .stream().collect(Collectors.toMap(Escala::getData, Function.identity()));
 
         List<Espelho.Dia> dias = new ArrayList<>();
         Duration total = Duration.ZERO;
@@ -59,9 +69,12 @@ public class EspelhoService {
 
             Duration trabalhado = horasTrabalhadas(horas);
             Ocorrencia oc = ocorrenciaPorDia.get(d);
-            boolean antesDoInicio = f.getInicio() != null && d.isBefore(f.getInicio());
-            String pend = antesDoInicio ? null : pendencia(d, hoje, horas.keySet(), oc);
-            dias.add(new Espelho.Dia(d, ativas, historico, oc, trabalhado, pend));
+            Escala esc = escalaPorDia.get(d);
+            boolean naoCobra = (f.getInicio() != null && d.isBefore(f.getInicio())) || (esc != null && esc.isFolga());
+            String pend = naoCobra ? null : pendencia(d, hoje, horas.keySet(), oc);
+            Duration atraso = esc == null || esc.isFolga() ? Duration.ZERO
+                    : atraso(d.atTime(esc.getTurno().getEntrada()), horas.get(TipoMarcacao.ENTRADA), tolerancia);
+            dias.add(new Espelho.Dia(d, ativas, historico, oc, esc, trabalhado, atraso, pend));
             total = total.plus(trabalhado);
         }
         return new Espelho(f, mes, dias, total);
@@ -86,6 +99,13 @@ public class EspelhoService {
         if (entrada != null && intervalo != null) d = d.plus(positivo(Duration.between(entrada, intervalo)));
         if (retorno != null && saida != null) d = d.plus(positivo(Duration.between(retorno, saida)));
         return d;
+    }
+
+    /** Atraso da entrada em relação ao turno; dentro da tolerância (ou sem entrada) é zero. */
+    static Duration atraso(LocalDateTime previsto, LocalDateTime batida, Duration tolerancia) {
+        if (batida == null) return Duration.ZERO;
+        Duration d = Duration.between(previsto, batida);
+        return d.compareTo(tolerancia) > 0 ? d : Duration.ZERO;
     }
 
     private static Duration positivo(Duration d) {

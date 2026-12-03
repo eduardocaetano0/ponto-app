@@ -1,6 +1,8 @@
 package br.com.ponto.servidor.config;
 
 import br.com.ponto.servidor.PontoServidorApplication;
+import br.com.ponto.servidor.dominio.Escala;
+import br.com.ponto.servidor.dominio.EscalaRepository;
 import br.com.ponto.servidor.dominio.Foto;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
@@ -10,10 +12,13 @@ import br.com.ponto.servidor.dominio.Ocorrencia;
 import br.com.ponto.servidor.dominio.OcorrenciaRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
+import br.com.ponto.servidor.dominio.Turno;
+import br.com.ponto.servidor.dominio.TurnoRepository;
 import br.com.ponto.servidor.terminal.TerminalService;
 import jakarta.persistence.EntityManager;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,21 +43,26 @@ import java.util.UUID;
  */
 @Component
 @Profile("demo")
+@Order(2) // depois dos turnos padrão
 class DadosDemo implements CommandLineRunner {
 
     private final FuncionarioRepository funcionarios;
     private final MarcacaoRepository marcacoes;
     private final OcorrenciaRepository ocorrencias;
     private final EntityManager em;
+    private final TurnoRepository turnos;
+    private final EscalaRepository escalas;
     private final Random rnd = new Random(42);
     private byte[] jpeg;
 
     DadosDemo(FuncionarioRepository funcionarios, MarcacaoRepository marcacoes,
-              OcorrenciaRepository ocorrencias, EntityManager em) {
+              OcorrenciaRepository ocorrencias, EntityManager em, TurnoRepository turnos, EscalaRepository escalas) {
         this.funcionarios = funcionarios;
         this.marcacoes = marcacoes;
         this.ocorrencias = ocorrencias;
         this.em = em;
+        this.turnos = turnos;
+        this.escalas = escalas;
     }
 
     @Override
@@ -71,22 +81,25 @@ class DadosDemo implements CommandLineRunner {
 
         LocalDate hoje = LocalDate.now(PontoServidorApplication.FUSO);
         LocalDate inicio = hoje.minusMonths(1).withDayOfMonth(1);
+        LocalDate fimDaEscala = hoje.withDayOfMonth(hoje.lengthOfMonth());
+        Turno abertura = turnos.findByAtivoTrueOrderByEntradaAsc().get(0);
+        List<Turno> ativos = turnos.findByAtivoTrueOrderByEntradaAsc();
         for (int i = 0; i < lista.size(); i++) {
             Funcionario f = lista.get(i);
-            for (LocalDate d = inicio; d.isBefore(hoje); d = d.plusDays(1)) {
-                diaDe(i, f, d);
+            for (LocalDate d = inicio; !d.isAfter(fimDaEscala); d = d.plusDays(1)) {
+                // folga no domingo; dias que já passaram na abertura (as batidas de exemplo são de manhã);
+                // de hoje em diante cada um num turno, para a escala ficar variada
+                Turno t = d.getDayOfWeek() == DayOfWeek.SUNDAY ? null
+                        : d.isBefore(hoje) ? abertura : ativos.get(i % ativos.size());
+                escalas.save(new Escala(f, d, t));
+                if (d.isBefore(hoje)) diaDe(i, f, d);
             }
         }
-        // folga programada no futuro (escala)
-        ocorrencia(lista.get(0), hoje.plusDays(3), TipoOcorrencia.FOLGA, "Folga programada");
     }
 
     private void diaDe(int i, Funcionario f, LocalDate d) {
         int dia = d.getDayOfMonth();
-        if (d.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            ocorrencia(f, d, TipoOcorrencia.FOLGA, "Folga semanal");
-            return;
-        }
+        if (d.getDayOfWeek() == DayOfWeek.SUNDAY) return; // folga na escala
         if (i == 1 && dia == 10) return; // faltou e ninguém lançou nada: aparece como pendência
         if (i == 2 && dia == 14) {
             ocorrencia(f, d, TipoOcorrencia.ATESTADO, "Atestado de 1 dia");
@@ -97,10 +110,11 @@ class DadosDemo implements CommandLineRunner {
             return;
         }
 
-        LocalDateTime entrada = d.atTime(LocalTime.of(8, 0)).plusSeconds(varia(600));
+        LocalDateTime entrada = d.atTime(LocalTime.of(8, 30)).plusSeconds(varia(600));
+        if (i == 1 && dia % 6 == 0) entrada = entrada.plusMinutes(25); // chegou atrasado
         LocalDateTime intervalo = d.atTime(LocalTime.of(12, 0)).plusSeconds(varia(900));
-        LocalDateTime retorno = intervalo.plusMinutes(60).plusSeconds(varia(300));
-        LocalDateTime saida = d.atTime(LocalTime.of(17, 0)).plusSeconds(varia(900));
+        LocalDateTime retorno = intervalo.plusMinutes(30).plusSeconds(varia(180));
+        LocalDateTime saida = d.atTime(LocalTime.of(15, 0)).plusSeconds(varia(600));
 
         batida(f, TipoMarcacao.ENTRADA, entrada);
         if (i == 4 && dia == 7) {

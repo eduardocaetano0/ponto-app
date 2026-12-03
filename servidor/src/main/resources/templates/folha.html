@@ -27,6 +27,8 @@
             <strong th:text="${espelho.total().isZero()} ? '0:00' : ${@fmt.horas(espelho.total())}">0:00</strong></div>
         <div class="numero" th:classappend="${espelho.pendencias() > 0} ? 'alerta'"><span>Pendências</span>
             <strong th:text="${espelho.pendencias()}">0</strong></div>
+        <div class="numero" th:classappend="${!espelho.totalAtraso().isZero()} ? 'aviso-atraso'"><span>Atraso no mês</span>
+            <strong th:text="${espelho.totalAtraso().isZero()} ? '0:00' : ${@fmt.horas(espelho.totalAtraso())}">0:00</strong></div>
         <div class="numero"><span>Dias com folga, falta ou atestado</span>
             <strong th:text="${#lists.size(espelho.dias().?[ocorrencia() != null])}">0</strong></div>
     </section>
@@ -39,14 +41,19 @@
         <div class="rolagem">
         <table class="folha" id="folha">
             <thead>
-            <tr><th>Dia</th><th th:each="t : ${tiposMarcacao}" th:text="${t.rotulo}">Tipo</th>
-                <th class="num">Horas</th><th>Ocorrência</th><th>Pendência</th><th></th></tr>
+            <tr><th>Dia</th><th>Escala</th><th th:each="t : ${tiposMarcacao}" th:text="${t.rotulo}">Tipo</th>
+                <th class="num">Horas</th><th class="num">Atraso</th><th>Ocorrência</th><th>Pendência</th><th></th></tr>
             </thead>
             <tbody>
             <tr th:each="d : ${espelho.dias()}"
                 th:classappend="${(visiveis.contains(d.data()) or d.pendencia() != null) ? '' : 'recolhivel'} + ' ' + ${d.pendencia() != null ? 'pendente' : (@fmt.fimDeSemana(d.data()) ? 'fds' : '')}">
                 <td class="dia"><strong th:text="${#temporals.format(d.data(), 'dd/MM')}">01/12</strong>
                     <span th:text="${@fmt.diaSemana(d.data())}">seg</span></td>
+                <td class="escala-dia">
+                    <span th:if="${d.escala() != null and d.escala().folga}" class="pilula roxa">Folga</span>
+                    <span th:if="${d.escala() != null and !d.escala().folga}" th:text="${d.escala().turno.horario}"
+                          th:title="${d.escala().turno.nome}">08:30 às 15:00</span>
+                </td>
                 <td th:each="t : ${tiposMarcacao}" th:with="b=${d.batida(t)}" class="hora">
                     <th:block th:if="${b != null}">
                         <span th:text="${@fmt.hora(b.dataHora)}">08:00:00</span>
@@ -56,6 +63,7 @@
                     </th:block>
                 </td>
                 <td class="num" th:text="${@fmt.horas(d.trabalhado())}"></td>
+                <td class="num atraso" th:text="${d.atraso().isZero()} ? '' : ${@fmt.horas(d.atraso())}"></td>
                 <td>
                     <th:block th:if="${d.ocorrencia() != null}">
                         <span class="pilula roxa" th:text="${d.ocorrencia().tipo.rotulo}" th:title="${d.ocorrencia().observacao}">Folga</span>

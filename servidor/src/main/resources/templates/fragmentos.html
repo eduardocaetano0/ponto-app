@@ -15,6 +15,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         Registro de Ponto <span>RH</span>
     </a>
+    <nav class="menu" aria-label="Seções">
+        <a th:href="@{/painel}">Painel</a>
+        <a th:href="@{/painel/escala}">Escala</a>
+    </nav>
     <form th:action="@{/logout}" method="post" class="usuario">
         <span class="chip-usuario" th:text="${#authentication.name}">usuário</span>
         <button type="submit" class="fantasma">Sair</button>

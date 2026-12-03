@@ -47,5 +47,9 @@ class PainelTelasTest {
                 .andExpect(content().string(containsString("Folha do mês")))
                 .andExpect(content().string(containsString("Voltar para a folha")));
         mvc.perform(get("/painel/planilha").param("mes", mes.toString())).andExpect(status().isOk());
+        mvc.perform(get("/painel/escala").param("mes", mes.toString()).param("q", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Como na planilha")))
+                .andExpect(content().string(containsString("08:30 às 15:00")));
     }
 }

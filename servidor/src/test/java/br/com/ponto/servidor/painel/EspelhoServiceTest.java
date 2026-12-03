@@ -69,4 +69,14 @@ class EspelhoServiceTest {
         // mês futuro: os 4 primeiros
         assertEquals(4, PainelController.diasVisiveis(java.time.YearMonth.of(2027, 1), HOJE).size());
     }
+
+    @Test
+    void atrasoSoDepoisDaTolerancia() {
+        var previsto = DIA.atTime(8, 30);
+        var tol = Duration.ofMinutes(10);
+        assertEquals(Duration.ZERO, EspelhoService.atraso(previsto, DIA.atTime(8, 40), tol), "10 min: dentro da tolerância");
+        assertEquals(Duration.ofMinutes(25), EspelhoService.atraso(previsto, DIA.atTime(8, 55), tol));
+        assertEquals(Duration.ZERO, EspelhoService.atraso(previsto, DIA.atTime(8, 15), tol), "chegou cedo");
+        assertEquals(Duration.ZERO, EspelhoService.atraso(previsto, null, tol), "sem entrada não é atraso (é pendência)");
+    }
 }

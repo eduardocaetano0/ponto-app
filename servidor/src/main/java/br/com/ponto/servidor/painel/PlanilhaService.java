@@ -36,13 +36,13 @@ public class PlanilhaService {
             cabecalho.setFont(negrito);
 
             Sheet resumo = wb.createSheet("Resumo");
-            linha(resumo, 0, cabecalho, "Matrícula", "Nome", "Horas no mês", "Pendências");
+            linha(resumo, 0, cabecalho, "Matrícula", "Nome", "Horas no mês", "Atraso no mês", "Pendências");
             int r = 1;
             for (Espelho e : espelhos) {
                 linha(resumo, r++, null, e.funcionario().getMatricula(), e.funcionario().getNome(),
-                        fmt.horas(e.total()), String.valueOf(e.pendencias()));
+                        fmt.horas(e.total()), fmt.horas(e.totalAtraso()), String.valueOf(e.pendencias()));
             }
-            larguras(resumo, 4);
+            larguras(resumo, 5);
 
             for (Espelho e : espelhos) {
                 var f = e.funcionario();
@@ -50,13 +50,14 @@ public class PlanilhaService {
                 linha(aba, 0, cabecalho, f.getNome() + " (matrícula " + f.getMatricula() + ")");
                 linha(aba, 1, null, "Mês: " + e.mes().getMonthValue() + "/" + e.mes().getYear(), "Total: " + fmt.horas(e.total()));
 
-                linha(aba, 3, cabecalho, "Data", "Dia", "Entrada", "Intervalo", "Retorno", "Saída", "Horas", "Ocorrência", "Pendência");
+                linha(aba, 3, cabecalho, "Data", "Dia", "Escala", "Entrada", "Intervalo", "Retorno", "Saída", "Horas", "Atraso", "Ocorrência", "Pendência");
                 int i = 4;
                 for (Espelho.Dia d : e.dias()) {
                     linha(aba, i++, null, fmt.data(d.data()), fmt.diaSemana(d.data()),
+                            d.escala() == null ? "" : d.escala().isFolga() ? "Folga" : d.escala().getTurno().getHorario(),
                             horaDe(d, TipoMarcacao.ENTRADA), horaDe(d, TipoMarcacao.INTERVALO),
                             horaDe(d, TipoMarcacao.RETORNO), horaDe(d, TipoMarcacao.SAIDA),
-                            fmt.horas(d.trabalhado()),
+                            fmt.horas(d.trabalhado()), fmt.horas(d.atraso()),
                             d.ocorrencia() == null ? "" : d.ocorrencia().getTipo().getRotulo()
                                     + (d.ocorrencia().getObservacao() == null ? "" : " - " + d.ocorrencia().getObservacao()),
                             d.pendencia() == null ? "" : d.pendencia());
@@ -75,7 +76,7 @@ public class PlanilhaService {
                                 texto(m.getFotoSha256()));
                     }
                 }
-                larguras(aba, 9);
+                larguras(aba, 11);
             }
             wb.write(saida);
             return saida.toByteArray();
