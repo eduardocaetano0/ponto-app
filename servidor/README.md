@@ -56,8 +56,7 @@ O que a fila offline faz com cada resposta:
 | `DATABASE_URL` | `jdbc:postgresql://<host-do-supabase>:5432/postgres?sslmode=require` |
 | `DATABASE_USERNAME` / `DATABASE_PASSWORD` | do Supabase |
 | `TERMINAL_CHAVE` | uma senha longa e aleatória (a mesma vai no app) |
-| `PONTO_PAINEL_USUARIOS_CAROLINE` | senha da Caroline |
-| `PONTO_PAINEL_USUARIOS_LUIZ` | senha do Luiz |
+| `PONTO_PAINEL_USUARIOS_<NOME>` | senha de cada usuário do painel (uma variável por pessoa) |
 | `PONTO_FOTOS_RETENCAODIAS` | opcional; padrão `365` (dias que a foto do rosto fica guardada) |
 
 Nenhuma senha fica no código. Sem usuário do painel configurado, o servidor não sobe.

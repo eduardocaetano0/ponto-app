@@ -24,3 +24,7 @@ Thumbs.db
 # Servidor
 servidor/target/
 servidor/dados/
+
+# Notas locais do projeto (não publicar)
+CLAUDE.md
+PARA-O-JAPA.md
