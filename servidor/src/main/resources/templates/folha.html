@@ -18,11 +18,7 @@
                 </p>
             </div>
         </div>
-        <nav class="navega-mes" aria-label="Mês">
-            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.minusMonths(1)})}" aria-label="Mês anterior">‹</a>
-            <strong th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</strong>
-            <a class="botao secundario" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes.plusMonths(1)})}" aria-label="Próximo mês">›</a>
-        </nav>
+        <nav th:replace="~{fragmentos :: navega-mes(${'/painel/funcionarios/' + f.id + '/folha'})}"></nav>
     </section>
 
     <section class="numeros">
@@ -160,7 +156,7 @@
         </form>
     </section>
 </main>
-<script th:replace="~{fragmentos :: script-alternar}"></script>
+<script th:replace="~{fragmentos :: scripts}"></script>
 <script>
     // "ajustar" numa linha preenche o dia nos dois formulários e rola até eles.
     document.querySelectorAll('.ajustar').forEach(function (b) {

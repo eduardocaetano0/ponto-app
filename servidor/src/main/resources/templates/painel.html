@@ -9,11 +9,7 @@
     <section class="cabecalho">
         <h1>Ponto da equipe</h1>
         <div class="acoes">
-            <nav class="navega-mes" aria-label="Mês">
-                <a class="botao secundario" th:href="@{/painel(mes=${mes.minusMonths(1)})}" aria-label="Mês anterior">‹</a>
-                <strong th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</strong>
-                <a class="botao secundario" th:href="@{/painel(mes=${mes.plusMonths(1)})}" aria-label="Próximo mês">›</a>
-            </nav>
+            <nav th:replace="~{fragmentos :: navega-mes('/painel')}"></nav>
             <a class="botao primario" th:href="@{/painel/planilha(mes=${mes})}">Baixar planilha</a>
         </div>
     </section>
@@ -25,8 +21,18 @@
     </section>
 
     <div class="duas-colunas">
-        <section class="cartao">
+        <section class="cartao com-acao">
             <h2>Funcionários</h2>
+            <details class="cadastro-novo">
+                <summary class="botao secundario pequeno">+ Cadastrar funcionário</summary>
+                <form th:action="@{/painel/funcionarios}" method="post" class="linha-form compacto">
+                    <label class="curto">Matrícula <input name="matricula" inputmode="numeric" pattern="\d{1,10}" required></label>
+                    <label class="nome">Nome <input name="nome" maxlength="120" required></label>
+                    <label class="curto">Início do CPF <input name="cpfInicio" inputmode="numeric" pattern="\d{4}" required
+                                                             placeholder="4 números" title="Os 4 primeiros números do CPF"></label>
+                    <button type="submit" class="primario">Cadastrar</button>
+                </form>
+            </details>
             <table>
                 <thead><tr><th>Matrícula</th><th>Nome</th><th class="num">Horas</th><th class="num">Pendências</th><th></th></tr></thead>
                 <tbody>
@@ -64,15 +70,7 @@
         </section>
     </div>
 
-    <section class="cartao">
-        <h2>Cadastrar funcionário</h2>
-        <form th:action="@{/painel/funcionarios}" method="post" class="linha-form">
-            <label>Matrícula <input name="matricula" inputmode="numeric" pattern="\d{1,10}" required></label>
-            <label class="cresce">Nome <input name="nome" maxlength="120" required></label>
-            <label>4 primeiros números do CPF <input name="cpfInicio" inputmode="numeric" pattern="\d{4}" required></label>
-            <button type="submit" class="primario">Cadastrar</button>
-        </form>
-    </section>
 </main>
+<script th:replace="~{fragmentos :: scripts}"></script>
 </body>
 </html>
