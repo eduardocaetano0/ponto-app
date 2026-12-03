@@ -53,6 +53,8 @@ fun TecladoNumerico(
     onApagar: () -> Unit,
     onConfirmar: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Mostra bolinhas no lugar dos números (CPF), para quem está do lado não ler. */
+    mascarar: Boolean = false,
 ) {
     val tremor = remember { Animatable(0f) }
     LaunchedEffect(erroContador) {
@@ -77,7 +79,11 @@ fun TecladoNumerico(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = digitos.ifEmpty { vazio },
+                    text = when {
+                        digitos.isEmpty() -> vazio
+                        mascarar -> "•".repeat(digitos.length)
+                        else -> digitos
+                    },
                     color = if (digitos.isEmpty()) LilasMedio else AcaiEscuro,
                     style = Numeros.copy(fontSize = 38.sp, letterSpacing = 8.sp),
                     maxLines = 1,

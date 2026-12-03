@@ -65,6 +65,7 @@ fun PontoApp(vm: PontoViewModel = viewModel()) {
                     onApagar = { toques++; vm.apagar() },
                     onConfirmar = { toques++; vm.confirmar() },
                     modifier = area,
+                    mascarar = s.etapa == Etapa.CPF,
                 )
 
                 Etapa.MARCACAO -> GradeMarcacoes(

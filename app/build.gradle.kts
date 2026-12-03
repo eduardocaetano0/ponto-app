@@ -16,9 +16,26 @@ android {
         versionName = "0.1.0"
     }
 
+    // Assinatura do APK da loja: senhas no local.properties (fora do git) ou em variáveis de ambiente.
+    val segredos = java.util.Properties().apply {
+        rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    fun segredo(chave: String, env: String): String? = segredos.getProperty(chave) ?: System.getenv(env)
+
+    signingConfigs {
+        create("release") {
+            segredo("ponto.keystore", "PONTO_KEYSTORE")?.let { storeFile = file(it) }
+            storePassword = segredo("ponto.keystore.senha", "PONTO_KEYSTORE_SENHA")
+            keyAlias = segredo("ponto.chave.alias", "PONTO_CHAVE_ALIAS")
+            keyPassword = segredo("ponto.chave.senha", "PONTO_CHAVE_SENHA")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Sem keystore configurado o release sai sem assinatura (o debug continua funcionando).
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 

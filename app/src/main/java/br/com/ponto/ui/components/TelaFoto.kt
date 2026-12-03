@@ -6,12 +6,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
@@ -179,13 +182,26 @@ private fun PreviewCamera(onPronta: (ImageCapture?) -> Unit, onErro: (String) ->
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
     DisposableEffect(dono) {
+        var ativo = true
+        val executor = ContextCompat.getMainExecutor(context)
         val futuro = ProcessCameraProvider.getInstance(context)
         futuro.addListener({
+            // Saiu da tela antes da câmera ficar pronta: não liga mais.
+            if (!ativo) return@addListener
             try {
                 val provider = futuro.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                // 640x480 em JPEG 80: uns 60 KB, longe do limite de 2 MB do servidor e suficiente para o rosto.
                 val captura = ImageCapture.Builder()
                     .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setResolutionStrategy(
+                                ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)
+                            )
+                            .build()
+                    )
+                    .setJpegQuality(80)
                     .build()
                 provider.unbindAll()
                 provider.bindToLifecycle(dono, CameraSelector.DEFAULT_FRONT_CAMERA, preview, captura)
@@ -193,11 +209,13 @@ private fun PreviewCamera(onPronta: (ImageCapture?) -> Unit, onErro: (String) ->
             } catch (e: Exception) {
                 onErro("Câmera frontal indisponível neste aparelho.")
             }
-        }, ContextCompat.getMainExecutor(context))
+        }, executor)
 
         onDispose {
+            ativo = false
             onPronta(null)
-            if (futuro.isDone) runCatching { futuro.get().unbindAll() }
+            // Desliga mesmo que a câmera ainda esteja iniciando (antes só desligava se já estivesse pronta).
+            futuro.addListener({ runCatching { futuro.get().unbindAll() } }, executor)
         }
     }
 
