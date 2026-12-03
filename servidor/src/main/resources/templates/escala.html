@@ -84,7 +84,9 @@
                                     th:classappend="${c.valor() == 'F'} ? 'folga' : (${c.valor() == ''} ? 'vazio' : '')">
                                 <option value="" th:selected="${c.valor() == ''}">—</option>
                                 <option value="F" th:selected="${c.valor() == 'F'}">Folga</option>
-                                <option th:each="t : ${turnosAtivos}" th:value="${t.id}" th:text="${#temporals.format(t.entrada, 'HH:mm')}"
+                                <!--/* Turno desativado continua como opção onde já está salvo; senão Salvar apagaria o dia. */-->
+                                <option th:each="t : ${turnos}" th:if="${t.ativo or c.valor() == '' + t.id}"
+                                        th:value="${t.id}" th:text="${#temporals.format(t.entrada, 'HH:mm')}"
                                         th:title="${t.nome} + ' ' + ${t.horario}"
                                         th:selected="${c.valor() == '' + t.id}">08:30</option>
                             </select>
