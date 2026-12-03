@@ -1,0 +1,64 @@
+name: Prints do painel
+
+# Roda só quando chamado (aba Actions → "Prints do painel" → Run workflow).
+# Sobe o servidor com dados de demonstração e tira prints das telas do RH.
+on:
+  workflow_dispatch:
+
+jobs:
+  prints:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar
+        working-directory: servidor
+        run: mvn -B -q package -DskipTests
+      - name: Subir servidor (dev + demo)
+        working-directory: servidor
+        run: |
+          nohup java -jar target/ponto-servidor-*.jar --spring.profiles.active=dev,demo > servidor.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/saude && exit 0; sleep 2; done
+          cat servidor.log; exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tirar prints
+        run: |
+          pip install -q playwright==1.49.1
+          python -m playwright install --with-deps chromium > /dev/null
+          MES=$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)
+          mkdir -p prints
+          python - "$MES" <<'PY'
+          import sys
+          from playwright.sync_api import sync_playwright
+          mes = sys.argv[1]
+          base = "http://localhost:8080"
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page(viewport={"width": 1280, "height": 900}, locale="pt-BR")
+              pg.goto(base + "/login")
+              pg.screenshot(path="prints/1-login.png")
+              pg.fill("input[name=username]", "admin")
+              pg.fill("input[name=password]", "admin")
+              pg.click("button[type=submit]")
+              pg.goto(f"{base}/painel?mes={mes}")
+              pg.screenshot(path="prints/2-painel.png", full_page=True)
+              for nome, arq in [("Bruno Lima", "3-folha-bruno.png"), ("Diego Rocha", "4-folha-diego.png")]:
+                  pg.goto(f"{base}/painel?mes={mes}")
+                  pg.locator("tr", has_text=nome).get_by_text("Abrir folha").click()
+                  pg.goto(pg.url.split("?")[0] + f"?mes={mes}")
+                  pg.screenshot(path="prints/" + arq, full_page=True)
+              b.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints
+          path: |
+            prints/
+            servidor/servidor.log

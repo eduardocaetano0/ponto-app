@@ -50,3 +50,9 @@ Todas as chamadas levam o cabeçalho `X-Terminal-Chave`.
 | `PONTO_PAINEL_USUARIOS_LUIZ` | senha do Luiz |
 
 Nenhuma senha fica no código. Sem usuário do painel configurado, o servidor não sobe.
+
+## Ver com dados de exemplo
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev,demo
+```
+Cria 5 funcionários e o mês passado de batidas (com falta, atestado, folga, saída esquecida e ajuste do RH). Só funciona com o banco vazio.

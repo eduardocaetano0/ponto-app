@@ -111,7 +111,7 @@ public class TerminalService {
         return !agora.isBefore(recebidoEm) && Duration.between(recebidoEm, agora).compareTo(JANELA_DESFAZER) <= 0;
     }
 
-    static String sha256(byte[] dados) {
+    public static String sha256(byte[] dados) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(dados));
         } catch (NoSuchAlgorithmException e) {
