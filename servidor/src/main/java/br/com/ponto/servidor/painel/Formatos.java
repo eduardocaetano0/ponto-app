@@ -1,6 +1,7 @@
 package br.com.ponto.servidor.painel;
 
 import br.com.ponto.servidor.PontoServidorApplication;
+import br.com.ponto.servidor.dominio.Marcacao;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -47,5 +48,14 @@ public class Formatos {
 
     public boolean fimDeSemana(LocalDate d) {
         return d.getDayOfWeek().getValue() >= 6;
+    }
+
+    public String situacao(Marcacao m) {
+        return switch (m.getSituacao()) {
+            case ATIVA -> m.getOrigem() == Marcacao.Origem.AJUSTE_RH ? "Vale (lançada pelo RH)" : "Vale";
+            case DESFEITA -> "Desfeita pelo funcionário";
+            case SUBSTITUIDA -> "Substituída por ajuste do RH";
+            case DESCONSIDERADA -> "Tirada da folha";
+        };
     }
 }

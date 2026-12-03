@@ -104,7 +104,7 @@
                     <td th:text="${@fmt.dataHora(m.dataHora)}"></td>
                     <td th:text="${m.tipo.rotulo}"></td>
                     <td th:text="${@fmt.recebido(m.recebidoEm)}"></td>
-                    <td th:text="${m.situacao.name() == 'ATIVA'} ? (${m.origem.name() == 'AJUSTE_RH'} ? 'Vale (ajuste do RH)' : 'Vale') : ${m.situacao.name()}"></td>
+                    <td th:text="${@fmt.situacao(m)}"></td>
                     <td th:text="${m.justificativa}"></td>
                     <td th:text="${m.alteradoPor}"></td>
                     <td>
@@ -112,7 +112,12 @@
                               th:action="@{/painel/marcacoes/{id}/desconsiderar(id=${m.id})}">
                             <input type="hidden" name="mes" th:value="${mes}">
                             <input name="justificativa" maxlength="500" required placeholder="Motivo">
-                            <button type="submit" class="secundario">Tirar da folha</button>
+                            <button type="submit" class="secundario" title="A batida deixa de contar nas horas, mas fica aqui no histórico e pode voltar">Tirar da folha</button>
+                        </form>
+                        <form th:if="${m.situacao.name() == 'DESCONSIDERADA'}" method="post" class="inline"
+                              th:action="@{/painel/marcacoes/{id}/restaurar(id=${m.id})}">
+                            <input type="hidden" name="mes" th:value="${mes}">
+                            <button type="submit" class="secundario">Voltar para a folha</button>
                         </form>
                     </td>
                 </tr>

@@ -71,7 +71,7 @@ public class PlanilhaService {
                         linha(aba, i++, null, fmt.dataHora(m.getDataHora()), m.getTipo().getRotulo(),
                                 fmt.recebido(m.getRecebidoEm()),
                                 m.getOrigem() == Marcacao.Origem.TERMINAL ? "Terminal (com foto)" : "Ajuste do RH",
-                                situacao(m.getSituacao()), texto(m.getJustificativa()), texto(m.getAlteradoPor()),
+                                fmt.situacao(m), texto(m.getJustificativa()), texto(m.getAlteradoPor()),
                                 texto(m.getFotoSha256()));
                     }
                 }
@@ -90,14 +90,6 @@ public class PlanilhaService {
         return fmt.hora(m.getDataHora()) + (m.getOrigem() == Marcacao.Origem.AJUSTE_RH ? " (ajuste)" : "");
     }
 
-    static String situacao(Marcacao.Situacao s) {
-        return switch (s) {
-            case ATIVA -> "Vale";
-            case DESFEITA -> "Desfeita pelo funcionário";
-            case SUBSTITUIDA -> "Substituída pelo RH";
-            case DESCONSIDERADA -> "Desconsiderada pelo RH";
-        };
-    }
 
     private static String texto(String s) {
         return s == null ? "" : s;

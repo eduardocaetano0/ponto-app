@@ -7,7 +7,9 @@ import br.com.ponto.servidor.dominio.Ocorrencia;
 import br.com.ponto.servidor.dominio.OcorrenciaRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -47,12 +49,34 @@ public class AjusteService {
 
     /** Tira uma batida da folha (ex.: bateu "Intervalo" no lugar de "Entrada"). */
     @Transactional
-    public void desconsiderar(Marcacao m, String justificativa, String usuario) {
+    public Marcacao desconsiderar(Long marcacaoId, String justificativa, String usuario) {
+        Marcacao m = carregar(marcacaoId);
         exigir(justificativa);
         if (m.getSituacao() != Marcacao.Situacao.ATIVA) {
             throw new IllegalArgumentException("Essa batida já não vale na folha");
         }
         m.mudarSituacao(Marcacao.Situacao.DESCONSIDERADA, usuario, justificativa.trim());
+        return m;
+    }
+
+    /** Desfaz o "tirar da folha": a batida volta a valer, se não houver outra do mesmo tipo valendo no dia. */
+    @Transactional
+    public Marcacao restaurar(Long marcacaoId, String usuario) {
+        Marcacao m = carregar(marcacaoId);
+        if (m.getSituacao() != Marcacao.Situacao.DESCONSIDERADA) {
+            throw new IllegalArgumentException("Só dá para voltar uma batida que foi tirada da folha");
+        }
+        LocalDate dia = m.getDataHora().toLocalDate();
+        boolean ocupado = marcacoes.findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
+                        m.getFuncionario(), Marcacao.Situacao.ATIVA, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay().minusNanos(1))
+                .stream().anyMatch(x -> x.getTipo() == m.getTipo());
+        if (ocupado) {
+            throw new IllegalArgumentException("Já existe outra batida de " + m.getTipo().getRotulo()
+                    + " valendo nesse dia. Tire ela da folha antes.");
+        }
+        String nota = "Voltou para a folha (tinha sido tirada: " + m.getJustificativa() + ")";
+        m.mudarSituacao(Marcacao.Situacao.ATIVA, usuario, nota.length() > 500 ? nota.substring(0, 500) : nota);
+        return m;
     }
 
     /** Lança o motivo do dia: folga (também programada para o futuro), falta, atestado... */
@@ -70,6 +94,11 @@ public class AjusteService {
     @Transactional
     public void removerOcorrencia(Ocorrencia oc) {
         ocorrencias.delete(oc);
+    }
+
+    // Carrega dentro da transação: mudar uma entidade vinda de fora não seria gravado.
+    private Marcacao carregar(Long id) {
+        return marcacoes.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private static void exigir(String justificativa) {

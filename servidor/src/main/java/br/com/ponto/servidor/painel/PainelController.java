@@ -141,14 +141,27 @@ public class PainelController {
     @PostMapping("/painel/marcacoes/{marcacaoId}/desconsiderar")
     String desconsiderar(@PathVariable Long marcacaoId, @RequestParam String justificativa,
                          @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
-        var m = marcacoes.findById(marcacaoId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Long funcionarioId = dono(marcacaoId);
         try {
-            ajustes.desconsiderar(m, justificativa, quem.getName());
-            ra.addFlashAttribute("ok", "Batida tirada da folha");
+            ajustes.desconsiderar(marcacaoId, justificativa, quem.getName());
+            ra.addFlashAttribute("ok", "Batida tirada da folha. Ela continua no histórico e pode voltar.");
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("erro", e.getMessage());
         }
-        return voltar(m.getFuncionario().getId(), mes);
+        return voltar(funcionarioId, mes);
+    }
+
+    @PostMapping("/painel/marcacoes/{marcacaoId}/restaurar")
+    String restaurar(@PathVariable Long marcacaoId, @RequestParam(required = false) String mes,
+                     Principal quem, RedirectAttributes ra) {
+        Long funcionarioId = dono(marcacaoId);
+        try {
+            ajustes.restaurar(marcacaoId, quem.getName());
+            ra.addFlashAttribute("ok", "Batida voltou para a folha");
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
+        }
+        return voltar(funcionarioId, mes);
     }
 
     @PostMapping("/painel/funcionarios/{id}/ocorrencias")
@@ -194,6 +207,11 @@ public class PainelController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(xlsx);
+    }
+
+    private Long dono(Long marcacaoId) {
+        return marcacoes.findById(marcacaoId).map(m -> m.getFuncionario().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private Funcionario funcionario(Long id) {
