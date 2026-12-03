@@ -90,9 +90,12 @@
         </section>
     </div>
 
-    <section>
-        <h2>Todas as batidas do mês</h2>
-        <p class="dica">Inclui as desfeitas e corrigidas. A hora da batida é a hora em que a foto foi tirada.</p>
+    <details class="historico">
+        <summary>
+            <span class="titulo">Histórico de batidas do mês</span>
+            <span class="dica">inclui as desfeitas e corrigidas · aqui dá para tirar uma batida da folha</span>
+        </summary>
+        <p class="dica">A hora da batida é a hora em que a foto foi tirada.</p>
         <table>
             <thead><tr><th>Batida</th><th>Tipo</th><th>Recebida no servidor</th><th>Situação</th><th>Justificativa</th><th>Por</th><th></th></tr></thead>
             <tbody>
@@ -116,7 +119,7 @@
             </th:block>
             </tbody>
         </table>
-    </section>
+    </details>
 
     <section>
         <h2>Cadastro</h2>

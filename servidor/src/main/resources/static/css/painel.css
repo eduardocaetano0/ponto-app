@@ -50,4 +50,14 @@ form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
 .tela-login { display: grid; place-items: center; min-height: 100vh; background: var(--acai); }
 .cartao-login { background: #fff; padding: 32px; border-radius: 16px; width: min(380px, 92vw); }
 .cartao-login form { display: grid; gap: 14px; } .sub { margin: 0 0 16px; color: var(--roxo); }
+details.historico { margin: 28px 0 0; }
+details.historico summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
+    background: #fff; padding: 12px 16px; border-radius: 10px; }
+details.historico summary::-webkit-details-marker { display: none; }
+details.historico summary::before { content: "▸"; color: var(--roxo); font-size: 18px; transition: transform .15s; }
+details.historico[open] summary::before { transform: rotate(90deg); }
+details.historico .titulo { font-size: 19px; font-weight: 700; }
+details.historico summary .dica { margin: 0; }
+details.historico[open] > p.dica { margin: 12px 0 8px; }
+@media (prefers-reduced-motion: reduce) { details.historico summary::before { transition: none; } }
 @media (max-width: 700px) { .folha { display: block; overflow-x: auto; } .formularios { grid-template-columns: 1fr; } }
