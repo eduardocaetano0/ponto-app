@@ -49,7 +49,7 @@ Guarde o `.jks` e as senhas num lugar seguro: sem eles não dá para atualizar o
 | Telas | `ui/PontoApp.kt` e `ui/components/` |
 
 ## Servidor e painel do RH
-Ficam em [`servidor/`](servidor/README.md) (Spring Boot): API do celular, folha, ajustes, escala e planilhas.
+Ficam em [`servidor/`](servidor/README.md) (Spring Boot): API do celular, folha, ajustes e planilhas.
 O CI (GitHub Actions) roda os testes do servidor e do app a cada push.
 
 ## Próximos passos

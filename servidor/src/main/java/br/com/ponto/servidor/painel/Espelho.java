@@ -1,6 +1,5 @@
 package br.com.ponto.servidor.painel;
 
-import br.com.ponto.servidor.dominio.Escala;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.Marcacao;
 import br.com.ponto.servidor.dominio.Ocorrencia;
@@ -20,12 +19,12 @@ public record Espelho(Funcionario funcionario, YearMonth mes, List<Dia> dias, Du
      *
      * @param batidas    as batidas que valem (ATIVAS), por tipo
      * @param historico  todas as do dia, inclusive corrigidas, para o RH ver o que mudou
-     * @param escala     turno ou folga do dia na escala, ou null se a escala do dia não foi montada
+     * @param previsto   horas da jornada que o dia cobra (zero sem jornada, com ocorrência, hoje ou no futuro)
      * @param atraso     atraso na entrada além da tolerância (zero se no horário)
      * @param pendencia  o que falta resolver, ou null
      */
     public record Dia(LocalDate data, Map<TipoMarcacao, Marcacao> batidas, List<Marcacao> historico,
-                      Ocorrencia ocorrencia, Escala escala, Duration trabalhado, Duration atraso, String pendencia) {
+                      Ocorrencia ocorrencia, Duration trabalhado, Duration previsto, Duration atraso, String pendencia) {
 
         public Marcacao batida(TipoMarcacao tipo) {
             return batidas.get(tipo);
@@ -39,6 +38,15 @@ public record Espelho(Funcionario funcionario, YearMonth mes, List<Dia> dias, Du
 
     public Duration totalAtraso() {
         return dias.stream().map(Dia::atraso).reduce(Duration.ZERO, Duration::plus);
+    }
+
+    public Duration totalPrevisto() {
+        return dias.stream().map(Dia::previsto).reduce(Duration.ZERO, Duration::plus);
+    }
+
+    /** Horas trabalhadas menos as previstas: negativo = ficou devendo. */
+    public Duration saldo() {
+        return total.minus(totalPrevisto());
     }
 
     public long pendencias() {

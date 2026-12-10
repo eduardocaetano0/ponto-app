@@ -17,11 +17,13 @@ Os dados ficam em `servidor/dados/` (banco H2 em arquivo, não some ao reiniciar
 ## O que tem no painel
 - **Pendências do mês**: dias sem batida, sem entrada, sem retorno do intervalo ou sem saída
   (dia com folga/falta/atestado lançado não é pendência).
-- **Folha de cada funcionário**: dia a dia, horas trabalhadas, foto de cada batida.
+- **Jornada fixa no cadastro** (ex.: 08:30 às 15:00, 30 min de intervalo): dá as horas previstas,
+  o saldo e o atraso (só conta depois da tolerância, `ponto.tolerancia-atraso-minutos`).
+- **Folha de cada funcionário**: dia a dia, horas trabalhadas, previstas, saldo, atraso e foto de cada batida.
 - **Lançar ou corrigir batida**: com justificativa; a original fica no histórico como "substituída".
 - **Tirar batida da folha**: ex. bateu "Intervalo" no lugar de "Entrada"; também com justificativa.
 - **Folga, falta, atestado, troca de folga, férias, feriado**: para um dia ou um período
-  (serve para programar a escala de folgas).
+  (é assim que se lançam as folgas: o painel não tem mais escala).
 - **Planilha do mês**: aba de resumo + uma aba por funcionário, com a folha e o registro de todas
   as batidas (hora da foto, hora recebida no servidor, quem alterou e hash SHA-256 da foto).
 

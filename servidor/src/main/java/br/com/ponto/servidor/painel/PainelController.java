@@ -86,11 +86,15 @@ public class PainelController {
     @PostMapping("/painel/funcionarios")
     String cadastrar(@RequestParam String matricula, @RequestParam String nome, @RequestParam String cpfInicio,
                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jornadaEntrada,
+                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jornadaSaida,
+                     @RequestParam(required = false) Integer jornadaIntervaloMinutos,
                      RedirectAttributes ra) {
         try {
             validarFuncionario(matricula, nome, cpfInicio);
             Funcionario novo = new Funcionario(matricula.trim(), nome.trim(), cpfInicio.trim());
             novo.setInicio(inicio == null ? hoje() : inicio);
+            novo.setJornada(jornadaEntrada, jornadaSaida, jornadaIntervaloMinutos);
             funcionarios.save(novo);
             ra.addFlashAttribute("ok", "Funcionário " + nome.trim() + " cadastrado");
         } catch (IllegalArgumentException e) {
@@ -105,10 +109,15 @@ public class PainelController {
     String editar(@PathVariable Long id, @RequestParam String nome, @RequestParam String cpfInicio,
                   @RequestParam(defaultValue = "false") boolean ativo,
                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jornadaEntrada,
+                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jornadaSaida,
+                  @RequestParam(required = false) Integer jornadaIntervaloMinutos,
                   @RequestParam(required = false) String mes, RedirectAttributes ra) {
         Funcionario f = funcionario(id);
         try {
             validarFuncionario(f.getMatricula(), nome, cpfInicio);
+            // Valida a jornada antes de mexer no resto: se estiver errada, nada é salvo.
+            f.setJornada(jornadaEntrada, jornadaSaida, jornadaIntervaloMinutos);
             f.setNome(nome.trim());
             f.setCpfInicio(cpfInicio.trim());
             f.setAtivo(ativo);

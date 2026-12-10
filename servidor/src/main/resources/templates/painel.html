@@ -31,6 +31,9 @@
                     <label class="curto">Início do CPF <input name="cpfInicio" inputmode="numeric" pattern="\d{4}" required
                                                              placeholder="4 números" title="Os 4 primeiros números do CPF"></label>
                     <label class="curto">Começou em <input type="date" name="inicio" th:value="${hoje}" required></label>
+                    <label class="curto">Entrada <input type="time" name="jornadaEntrada" value="08:30"></label>
+                    <label class="curto">Saída <input type="time" name="jornadaSaida" value="15:00"></label>
+                    <label class="curto">Intervalo (min) <input type="number" name="jornadaIntervaloMinutos" value="30" min="0" max="600"></label>
                     <button type="submit" class="primario">Cadastrar</button>
                 </form>
             </details>

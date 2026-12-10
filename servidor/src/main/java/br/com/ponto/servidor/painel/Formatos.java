@@ -26,6 +26,12 @@ public class Formatos {
         return "%d:%02d".formatted(d.toHours(), d.toMinutesPart());
     }
 
+    /** Saldo com sinal, como no relatório da Apponte: "+0:11" ou "-141:21". */
+    public String saldo(Duration d) {
+        if (d == null || d.isZero()) return "0:00";
+        return (d.isNegative() ? "-" : "+") + horas(d.abs());
+    }
+
     public String hora(LocalDateTime t) {
         return t == null ? "" : t.format(HORA);
     }

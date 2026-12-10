@@ -151,33 +151,7 @@ form.inline input { min-height: 32px; width: 140px; font-size: 13px; }
 .cartao-login form { display: grid; gap: 14px; }
 .cartao-login .sub { margin: 2px 0 18px; color: var(--roxo); font-weight: 600; }
 
-/* Escala */
-.abas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
-.abas a { padding: 8px 16px; border-radius: 99px; text-decoration: none; font-weight: 600; background: #fff; border: 1px solid var(--borda); color: var(--suave); }
-.abas a.ativa { background: var(--roxo); border-color: var(--roxo); color: #fff; }
-.planilha-escala, .grade-escala { min-width: max-content; }
-.planilha-escala th, .planilha-escala td, .grade-escala th, .grade-escala td { border: 1px solid var(--borda); padding: 6px 8px; }
-.planilha-escala thead th, .grade-escala thead th { text-align: center; font-weight: 500; }
-th.domingo { background: #EFE3F3; }
-.planilha-escala tbody th { white-space: nowrap; text-align: left; font-size: 13px; color: var(--texto); }
-.planilha-escala tbody th span { display: block; font-weight: 500; color: var(--suave); font-size: 12px; }
-.planilha-escala td { min-width: 92px; vertical-align: top; }
-.planilha-escala .nome { display: block; font-weight: 700; font-size: 13px; }
-/* Uma cor por turno, como na planilha da loja; folga em roxo */
-.cor-0 td, .cor-0 th { background: #E3F5EA; }
-.cor-1 td, .cor-1 th { background: #F1EBDD; }
-.cor-2 td, .cor-2 th { background: #FFF6CC; }
-.cor-3 td, .cor-3 th { background: #E4EDF8; }
-.cor-4 td, .cor-4 th { background: #DDF4F6; }
-.linha-folga td, .linha-folga th { background: var(--roxo-claro); }
-.grade-escala tbody th { text-align: left; white-space: nowrap; font-size: 14px; color: var(--texto); }
-.grade-escala select { min-height: 34px; padding: 0 6px; font-size: 13px; width: 78px; }
-.grade-escala select.folga { background: var(--roxo-claro); color: var(--roxo); font-weight: 700; }
-.grade-escala select.vazio { color: var(--suave); }
-.salvar-escala { display: flex; align-items: center; gap: 14px; }
-.nao-salvo { color: #9A5B00; font-weight: 700; font-size: 14px; }
-.legenda-turnos { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 14px; }
-.escala-dia { color: var(--suave); font-size: 13px; }
+/* Folha: atraso e saldo */
 td.atraso { color: #9A5B00; font-weight: 700; }
 .numero.aviso-atraso strong { color: #9A5B00; }
 

@@ -17,7 +17,6 @@
     </a>
     <nav class="menu" aria-label="Seções">
         <a th:href="@{/painel}">Painel</a>
-        <a th:href="@{/painel/escala}">Escala</a>
     </nav>
     <form th:action="@{/logout}" method="post" class="usuario">
         <span class="chip-usuario" th:text="${#authentication.name}">usuário</span>

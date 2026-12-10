@@ -40,34 +40,42 @@ public class PlanilhaService {
             duracao.setDataFormat(wb.createDataFormat().getFormat("[h]:mm"));
 
             Sheet resumo = wb.createSheet("Resumo");
-            linha(resumo, 0, cabecalho, "Matrícula", "Nome", "Horas no mês", "Atraso no mês", "Pendências");
+            // Saldo vai como texto ("-6:00"): o Excel mostra #### para hora negativa.
+            linha(resumo, 0, cabecalho, "Matrícula", "Nome", "Jornada", "Horas no mês", "Horas previstas",
+                    "Saldo", "Atraso no mês", "Pendências");
             int r = 1;
             for (Espelho e : espelhos) {
-                Row row = linha(resumo, r++, null, e.funcionario().getMatricula(), e.funcionario().getNome());
-                horas(row, 2, e.total(), duracao);
-                horas(row, 3, e.totalAtraso(), duracao);
-                row.createCell(4).setCellValue(e.pendencias());
+                Row row = linha(resumo, r++, null, e.funcionario().getMatricula(), e.funcionario().getNome(),
+                        e.funcionario().getJornadaTexto());
+                horas(row, 3, e.total(), duracao);
+                horas(row, 4, e.totalPrevisto(), duracao);
+                row.createCell(5).setCellValue(fmt.saldo(e.saldo()));
+                horas(row, 6, e.totalAtraso(), duracao);
+                row.createCell(7).setCellValue(e.pendencias());
             }
-            larguras(resumo, 5);
+            larguras(resumo, 8);
 
             for (Espelho e : espelhos) {
                 var f = e.funcionario();
                 Sheet aba = wb.createSheet(WorkbookUtil.createSafeSheetName(f.getMatricula() + " - " + f.getNome()));
                 linha(aba, 0, cabecalho, f.getNome() + " (matrícula " + f.getMatricula() + ")");
-                linha(aba, 1, null, "Mês: " + e.mes().getMonthValue() + "/" + e.mes().getYear(), "Total: " + fmt.horas(e.total()));
+                linha(aba, 1, null, "Mês: " + e.mes().getMonthValue() + "/" + e.mes().getYear(),
+                        "Jornada: " + (f.getJornadaTexto().isEmpty() ? "não definida" : f.getJornadaTexto()),
+                        "Total: " + fmt.horas(e.total()), "Previsto: " + fmt.horas(e.totalPrevisto()),
+                        "Saldo: " + fmt.saldo(e.saldo()));
 
-                linha(aba, 3, cabecalho, "Data", "Dia", "Escala", "Entrada", "Intervalo", "Retorno", "Saída", "Horas", "Atraso", "Ocorrência", "Pendência");
+                linha(aba, 3, cabecalho, "Data", "Dia", "Entrada", "Intervalo", "Retorno", "Saída", "Horas", "Previsto", "Atraso", "Ocorrência", "Pendência");
                 int i = 4;
                 for (Espelho.Dia d : e.dias()) {
                     Row row = linha(aba, i++, null, fmt.data(d.data()), fmt.diaSemana(d.data()),
-                            d.escala() == null ? "" : d.escala().isFolga() ? "Folga" : d.escala().getTurno().getHorario(),
                             horaDe(d, TipoMarcacao.ENTRADA), horaDe(d, TipoMarcacao.INTERVALO),
                             horaDe(d, TipoMarcacao.RETORNO), horaDe(d, TipoMarcacao.SAIDA),
-                            "", "",
+                            "", "", "",
                             d.ocorrencia() == null ? "" : d.ocorrencia().getTipo().getRotulo()
                                     + (d.ocorrencia().getObservacao() == null ? "" : " - " + d.ocorrencia().getObservacao()),
                             d.pendencia() == null ? "" : d.pendencia());
-                    horas(row, 7, d.trabalhado(), duracao);
+                    horas(row, 6, d.trabalhado(), duracao);
+                    horas(row, 7, d.previsto(), duracao);
                     horas(row, 8, d.atraso(), duracao);
                 }
 
@@ -93,54 +101,6 @@ public class PlanilhaService {
         }
     }
 
-    /** Escala no formato da planilha da loja: turnos nas linhas, dias nas colunas, nomes nas células. */
-    public byte[] gerarEscala(EscalaService.Periodo p, List<EscalaService.LinhaTurno> linhas) {
-        try (var wb = new XSSFWorkbook(); var saida = new ByteArrayOutputStream()) {
-            Font negrito = wb.createFont();
-            negrito.setBold(true);
-            CellStyle cabecalho = wb.createCellStyle();
-            cabecalho.setFont(negrito);
-            cabecalho.setWrapText(true);
-            CellStyle quebra = wb.createCellStyle();
-            quebra.setWrapText(true);
-            quebra.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.TOP);
-
-            Sheet aba = wb.createSheet("Escala");
-            var dias = p.dias();
-            Row topo = aba.createRow(0);
-            var c0 = topo.createCell(0);
-            c0.setCellValue("Turno");
-            c0.setCellStyle(cabecalho);
-            for (int i = 0; i < dias.size(); i++) {
-                var c = topo.createCell(i + 1);
-                c.setCellValue(fmt.diaSemana(dias.get(i)) + "\n" + dias.get(i).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")));
-                c.setCellStyle(cabecalho);
-            }
-            int r = 1;
-            for (var l : linhas) {
-                Row row = aba.createRow(r++);
-                var t = row.createCell(0);
-                t.setCellValue(l.folga() ? "FOLGA" : l.turno().getHorario() + "\n" + l.turno().getNome());
-                t.setCellStyle(cabecalho);
-                int maiorLista = 1;
-                for (int i = 0; i < dias.size(); i++) {
-                    List<String> nomes = l.nomes().get(dias.get(i));
-                    var c = row.createCell(i + 1);
-                    c.setCellValue(String.join("\n", nomes));
-                    c.setCellStyle(quebra);
-                    maiorLista = Math.max(maiorLista, nomes.size());
-                }
-                row.setHeightInPoints(Math.max(2, maiorLista) * 15f);
-            }
-            aba.setColumnWidth(0, 22 * 256);
-            for (int i = 1; i <= dias.size(); i++) aba.setColumnWidth(i, 14 * 256);
-            aba.createFreezePane(1, 1);
-            wb.write(saida);
-            return saida.toByteArray();
-        } catch (IOException ex) {
-            throw new UncheckedIOException(ex);
-        }
-    }
 
     private String horaDe(Espelho.Dia d, TipoMarcacao t) {
         Marcacao m = d.batida(t);

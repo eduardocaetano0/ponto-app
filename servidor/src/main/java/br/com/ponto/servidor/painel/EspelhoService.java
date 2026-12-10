@@ -1,7 +1,5 @@
 package br.com.ponto.servidor.painel;
 
-import br.com.ponto.servidor.dominio.Escala;
-import br.com.ponto.servidor.dominio.EscalaRepository;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
 import br.com.ponto.servidor.dominio.Marcacao;
@@ -31,16 +29,14 @@ public class EspelhoService {
     private final MarcacaoRepository marcacoes;
     private final OcorrenciaRepository ocorrencias;
     private final FuncionarioRepository funcionarios;
-    private final EscalaRepository escalas;
     private final Duration tolerancia;
 
     public EspelhoService(MarcacaoRepository marcacoes, OcorrenciaRepository ocorrencias,
-                          FuncionarioRepository funcionarios, EscalaRepository escalas,
+                          FuncionarioRepository funcionarios,
                           @Value("${ponto.tolerancia-atraso-minutos:10}") int toleranciaMinutos) {
         this.marcacoes = marcacoes;
         this.ocorrencias = ocorrencias;
         this.funcionarios = funcionarios;
-        this.escalas = escalas;
         this.tolerancia = Duration.ofMinutes(toleranciaMinutos);
     }
 
@@ -55,10 +51,9 @@ public class EspelhoService {
                 .findByFuncionarioAndDataBetweenOrderByDataAsc(f, inicio, fim)
                 .stream().filter(o -> !o.isRemovida())
                 .collect(Collectors.toMap(Ocorrencia::getData, Function.identity()));
-        Map<LocalDate, Escala> escalaPorDia = escalas.findByFuncionarioAndDataBetween(f, inicio, fim)
-                .stream().collect(Collectors.toMap(Escala::getData, Function.identity()));
         // Desligado: só cobra batida até o último dia em que bateu.
         LocalDate ultimoDia = porDia.keySet().stream().max(LocalDate::compareTo).orElse(null);
+        Duration jornada = f.jornadaPrevista();
 
         List<Espelho.Dia> dias = new ArrayList<>();
         Duration total = Duration.ZERO;
@@ -72,13 +67,16 @@ public class EspelhoService {
 
             Duration trabalhado = horasTrabalhadas(horas);
             Ocorrencia oc = ocorrenciaPorDia.get(d);
-            Escala esc = escalaPorDia.get(d);
-            boolean naoCobra = (f.getInicio() != null && d.isBefore(f.getInicio())) || (esc != null && esc.isFolga())
+            boolean naoCobra = (f.getInicio() != null && d.isBefore(f.getInicio()))
                     || (!f.isAtivo() && (ultimoDia == null || d.isAfter(ultimoDia)));
             String pend = naoCobra ? null : pendencia(d, hoje, horas, oc);
-            Duration atraso = esc == null || esc.isFolga() ? Duration.ZERO
-                    : atraso(d.atTime(esc.getTurno().getEntrada()), horas.get(TipoMarcacao.ENTRADA), tolerancia);
-            dias.add(new Espelho.Dia(d, ativas, historico, oc, esc, trabalhado, atraso, pend));
+            // Folga, falta, atestado etc. entram como ocorrência: o dia não cobra jornada nem atraso.
+            boolean cobraJornada = !naoCobra && oc == null && jornada != null;
+            Duration previsto = cobraJornada && d.isBefore(hoje) ? jornada : Duration.ZERO;
+            Duration atraso = cobraJornada
+                    ? atraso(d.atTime(f.getJornadaEntrada()), horas.get(TipoMarcacao.ENTRADA), tolerancia)
+                    : Duration.ZERO;
+            dias.add(new Espelho.Dia(d, ativas, historico, oc, trabalhado, previsto, atraso, pend));
             total = total.plus(trabalhado);
         }
         return new Espelho(f, mes, dias, total);
@@ -108,7 +106,7 @@ public class EspelhoService {
         return d;
     }
 
-    /** Atraso da entrada em relação ao turno; dentro da tolerância (ou sem entrada) é zero. */
+    /** Atraso da entrada em relação à jornada; dentro da tolerância (ou sem entrada) é zero. */
     static Duration atraso(LocalDateTime previsto, LocalDateTime batida, Duration tolerancia) {
         if (batida == null) return Duration.ZERO;
         Duration d = Duration.between(previsto, batida);
