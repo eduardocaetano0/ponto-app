@@ -82,13 +82,7 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: #FBF7EE; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .direita { text-align: right; white-space: nowrap; }
-.folha td { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.folha .dia strong { display: block; } .folha .dia span { color: var(--suave); font-size: 12px; }
-.folha .hora span:first-child { font-weight: 600; }
-tr.fds td { background: #FAF5EA; }
-tr.pendente td { background: var(--vermelho-claro); }
-tr.pendente:hover td { background: #F9DDE2; }
-td.pend { color: var(--vermelho); font-weight: 700; }
+.pend { color: var(--vermelho); font-weight: 700; }
 tr.riscado td:nth-child(-n+3) { color: #9B8BA1; text-decoration: line-through; }
 tr.inativo td { color: #9B8BA1; }
 .recolhido .recolhivel { display: none; }
@@ -170,6 +164,33 @@ td.selecao input { width: 18px; height: 18px; min-height: 0; accent-color: var(-
     color: #fff; font-size: 18px; font-weight: 800; letter-spacing: .5px; }
 .icone.alerta { background: #B26A00; } .icone.pdf { background: var(--roxo-forte); } .icone.excel { background: var(--verde); }
 .contagem { color: var(--suave); font-size: 13px; margin-right: auto; }
+
+/* Folha como linha do tempo (dia a dia, como a Apponte) */
+.linha-tempo { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--roxo-claro); }
+.dia-tempo { margin: 0 0 14px; }
+.dia-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: -14px; }
+.dia-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; background: var(--roxo); color: #fff; font-weight: 700;
+    font-size: 13px; padding: 6px 12px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.dia-chip.fds { background: var(--roxo-medio); }
+.dia-chip.pendente { background: var(--vermelho); }
+.adicionar > summary { cursor: pointer; color: var(--roxo); font-weight: 600; font-size: 13px; list-style: none; padding: 4px 6px; }
+.adicionar > summary::-webkit-details-marker, .anular > summary::-webkit-details-marker { display: none; }
+.adicionar[open] { flex-basis: 100%; }
+.adicionar-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 8px 0 4px; }
+.adicionar-opcoes form { display: grid; gap: 8px; align-content: start; background: var(--lilas); border-radius: 10px; padding: 12px; }
+.adicionar-opcoes button { justify-self: start; }
+.eventos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.evento { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--borda);
+    border-radius: 10px; padding: 6px 12px; }
+.icone-evento { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: var(--verde); color: #fff; font-weight: 800; font-size: 13px; }
+.evento.ausencia .icone-evento { background: #B26A00; }
+.evento-tipo { min-width: 150px; color: var(--suave); }
+.evento-hora { font-variant-numeric: tabular-nums; }
+.evento .anular { margin-left: auto; }
+.anular > summary { cursor: pointer; color: var(--roxo); font-weight: 600; font-size: 13px; text-decoration: underline; list-style: none; }
+.anular[open] > summary { margin-bottom: 6px; }
+.dica-inline { color: var(--suave); font-size: 13px; }
 
 /* Folha: atraso e saldo */
 td.atraso { color: #9A5B00; font-weight: 700; }

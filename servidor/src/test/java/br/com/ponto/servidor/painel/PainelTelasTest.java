@@ -115,6 +115,12 @@ class PainelTelasTest {
         mvc.perform(get("/painel").param("mes", "2026-11"))
                 .andExpect(content().string(containsString("pendência(s) no mês")));
         mvc.perform(get("/painel/funcionarios/{id}/folha", a.getId()).param("mes", "2026-11"))
-                .andExpect(content().string(containsString("pendência(s) no mês")));
+                .andExpect(content().string(containsString("pendência(s) no mês")))
+                // linha do tempo: o dia mostra a batida, o atraso, o Anular e o "+ Adicionar evento" já com a data
+                .andExpect(content().string(containsString("08:55:00")))
+                .andExpect(content().string(containsString("Atraso 0:25")))
+                .andExpect(content().string(containsString("Anular")))
+                .andExpect(content().string(containsString("Marcação manual")))
+                .andExpect(content().string(containsString("name=\"data\" value=\"2026-11-04\"")));
     }
 }
