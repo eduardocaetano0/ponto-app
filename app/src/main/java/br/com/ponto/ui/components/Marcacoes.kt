@@ -63,7 +63,7 @@ private fun icone(t: TipoMarcacao): ImageVector = when (t) {
     TipoMarcacao.SAIDA -> Icons.AutoMirrored.Filled.Logout
 }
 
-/** Grade 2x2: Entrada, Intervalo, Retorno do intervalo, Saída. Já marcado = verde e bloqueado. */
+/** Grade 2x2: Entrada, Intervalo, Retorno do intervalo, Saída. Batido = verde e bloqueado; o resto diz "Não batido". */
 @Composable
 fun GradeMarcacoes(
     feitas: Map<TipoMarcacao, LocalTime>,
@@ -101,7 +101,10 @@ private fun BotaoMarcacao(
     val forma = RoundedCornerShape(18.dp)
     if (hora == null) {
         Surface(onClick = onClick, shape = forma, color = Roxo, contentColor = Branco, modifier = modifier) {
-            ConteudoBotao(icone(tipo), tipo.rotulo)
+            ConteudoBotao(icone(tipo), tipo.rotulo) {
+                // Deixa claro, junto dos verdes, o que ainda falta bater hoje.
+                Text("Não batido", style = MaterialTheme.typography.bodyMedium, color = Branco.copy(alpha = 0.85f))
+            }
         }
         return
     }
@@ -115,7 +118,7 @@ private fun BotaoMarcacao(
         modifier = modifier,
     ) {
         ConteudoBotao(if (corrigivel) null else Icons.Filled.CheckCircle, tipo.rotulo) {
-            Text("Marcado às ${hora.format(fmt)}", style = MaterialTheme.typography.bodyMedium)
+            Text("Batido às ${hora.format(fmt)}", style = MaterialTheme.typography.bodyMedium)
             if (corrigivel) {
                 TextButton(
                     onClick = onDesfazer,
