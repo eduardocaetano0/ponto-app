@@ -24,6 +24,7 @@ Os dados ficam em `servidor/dados/` (banco H2 em arquivo, não some ao reiniciar
 - **Tirar batida da folha**: ex. bateu "Intervalo" no lugar de "Entrada"; também com justificativa.
 - **Folga, falta, atestado, troca de folga, férias, feriado**: para um dia ou um período
   (é assim que se lançam as folgas: o painel não tem mais escala).
+- **Funcionários**: na lista da página principal, "Editar" (nome, CPF, início, jornada, ativo) e "Excluir". Excluir só vale para cadastro sem batida nem ausência; quem já bateu ponto só é desativado (o registro é guardado). Na folha, a caixinha "Ativo" fica ao lado do nome.
 - **Espelho em massa** (página principal): marque um, vários ou todos os funcionários e exporte a planilha só deles.
 - **Relatórios**: inconsistências do mês (pendências e atrasos de todos), espelho em massa para imprimir ou salvar em PDF (um colaborador por página, com assinatura) e espelho em Excel. Quem tem pendência aparece com ⚠ ao lado do nome.
 - **Planilha do mês**: aba de resumo + uma aba por funcionário, com a folha e o registro de todas

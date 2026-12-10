@@ -192,6 +192,22 @@ td.selecao input { width: 18px; height: 18px; min-height: 0; accent-color: var(-
 .anular[open] > summary { margin-bottom: 6px; }
 .dica-inline { color: var(--suave); font-size: 13px; }
 
+/* Ícones das batidas, editar/excluir na lista e Ativo ao lado do nome */
+.icone-evento svg { width: 16px; height: 16px; }
+.acoes-func { position: relative; }
+.acoes-func > * { vertical-align: middle; }
+.editar-func { display: inline-block; }
+.editar-func > summary { list-style: none; display: inline-flex; align-items: center; }
+.editar-func > summary::-webkit-details-marker { display: none; }
+.painel-editar { position: absolute; right: 0; top: 100%; z-index: 5; width: min(560px, 92vw); text-align: left;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px;
+    background: var(--lilas); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 8px 24px rgba(36, 9, 49, .18); }
+.painel-editar label:first-child { grid-column: span 2; }
+.painel-editar-botoes { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: space-between; }
+.perigo { background: #fff; color: var(--vermelho); border: 1px solid var(--vermelho); }
+.perigo:hover { background: var(--vermelho-claro); }
+.ativo-form label.check { color: var(--texto); font-weight: 600; }
+
 /* Folha: atraso e saldo */
 td.atraso { color: #9A5B00; font-weight: 700; }
 .numero.aviso-atraso strong { color: #9A5B00; }

@@ -4,6 +4,7 @@ import br.com.ponto.servidor.PontoServidorApplication;
 import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
 import br.com.ponto.servidor.dominio.MarcacaoRepository;
+import br.com.ponto.servidor.dominio.OcorrenciaRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,16 +41,18 @@ public class PainelController {
 
     private final FuncionarioRepository funcionarios;
     private final MarcacaoRepository marcacoes;
+    private final OcorrenciaRepository ocorrencias;
     private final EspelhoService espelhos;
     private final AjusteService ajustes;
     private final PlanilhaService planilha;
     private final Clock relogio;
 
     public PainelController(FuncionarioRepository funcionarios, MarcacaoRepository marcacoes,
-                            EspelhoService espelhos, AjusteService ajustes,
+                            OcorrenciaRepository ocorrencias, EspelhoService espelhos, AjusteService ajustes,
                             PlanilhaService planilha, Clock relogio) {
         this.funcionarios = funcionarios;
         this.marcacoes = marcacoes;
+        this.ocorrencias = ocorrencias;
         this.espelhos = espelhos;
         this.ajustes = ajustes;
         this.planilha = planilha;
@@ -125,7 +128,37 @@ public class PainelController {
             f.setInicio(inicio);
             funcionarios.save(f);
         });
+        return voltarPainel(mes);
+    }
+
+    /** Caixinha "Ativo" ao lado do nome, na folha. */
+    @PostMapping("/painel/funcionarios/{id}/ativo")
+    String mudarAtivo(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean ativo,
+                      @RequestParam(required = false) String mes, RedirectAttributes ra) {
+        Funcionario f = funcionario(id);
+        f.setAtivo(ativo);
+        funcionarios.save(f);
+        ra.addFlashAttribute("ok", f.getNome() + (ativo ? " está ativo" : " foi desativado"));
         return voltar(id, mes);
+    }
+
+    /** Só apaga cadastro feito por engano: quem tem batida ou ausência guarda o registro (lei: 5 anos) e só é desativado. */
+    @PostMapping("/painel/funcionarios/{id}/excluir")
+    String excluir(@PathVariable Long id, @RequestParam(required = false) String mes, RedirectAttributes ra) {
+        Funcionario f = funcionario(id);
+        if (marcacoes.existsByFuncionario(f) || ocorrencias.existsByFuncionario(f)) {
+            ra.addFlashAttribute("erro", f.getNome() + " já tem batidas ou ausências: o registro de ponto precisa ser guardado."
+                    + " Para tirar da lista, desmarque \"Ativo\".");
+        } else {
+            try {
+                funcionarios.delete(f);
+                ra.addFlashAttribute("ok", "Cadastro de " + f.getNome() + " excluído");
+            } catch (DataIntegrityViolationException e) {
+                // Cadastro antigo com linhas na tabela da escala (desativada): o banco não deixa apagar.
+                ra.addFlashAttribute("erro", "Não deu para excluir " + f.getNome() + ". Desmarque \"Ativo\" para tirar da lista.");
+            }
+        }
+        return voltarPainel(mes);
     }
 
     @GetMapping("/painel/funcionarios/{id}/folha")
@@ -290,6 +323,10 @@ public class PainelController {
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("erro", e.getMessage());
         }
+    }
+
+    private static String voltarPainel(String mes) {
+        return "redirect:/painel" + (mes == null || !mes.matches("\\d{4}-\\d{2}") ? "" : "?mes=" + mes);
     }
 
     private static String voltar(Long id, String mes) {

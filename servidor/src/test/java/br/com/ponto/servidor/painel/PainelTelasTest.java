@@ -22,8 +22,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Abre as telas do painel com dados: pega erro de template antes de ir para o ar. */
@@ -122,5 +126,44 @@ class PainelTelasTest {
                 .andExpect(content().string(containsString("Anular")))
                 .andExpect(content().string(containsString("Marcação manual")))
                 .andExpect(content().string(containsString("name=\"data\" value=\"2026-11-04\"")));
+    }
+
+    @Test
+    void editarExcluirEAtivoPelaLista() throws Exception {
+        Funcionario semBatida = funcionarios.save(new Funcionario("8031", "Cadastro Errado", "6666"));
+        Funcionario comBatida = funcionarios.save(new Funcionario("8032", "Com Batida", "7777"));
+        ajustes.lancarBatida(comBatida, LocalDate.of(2026, 11, 5).atTime(8, 30), TipoMarcacao.ENTRADA, "teste", "caroline");
+
+        // A lista traz Editar e Excluir; a folha traz a caixinha Ativo e os ícones das batidas, sem o cartão Cadastro.
+        mvc.perform(get("/painel").param("mes", "2026-11"))
+                .andExpect(content().string(containsString("id=\"editar-" + semBatida.getId() + "\"")))
+                .andExpect(content().string(containsString("form=\"excluir-" + semBatida.getId() + "\"")));
+        mvc.perform(get("/painel/funcionarios/{id}/folha", comBatida.getId()).param("mes", "2026-11"))
+                .andExpect(content().string(containsString("/painel/funcionarios/" + comBatida.getId() + "/ativo")))
+                .andExpect(content().string(containsString("M9 6.5v11l9-5.5z")))
+                .andExpect(content().string(not(containsString("Salvar cadastro"))));
+
+        // Quem tem batida não é apagado: o registro de ponto fica guardado.
+        mvc.perform(post("/painel/funcionarios/{id}/excluir", comBatida.getId()).with(csrf()))
+                .andExpect(redirectedUrl("/painel"))
+                .andExpect(flash().attribute("erro", containsString("precisa ser guardado")));
+        assertTrue(funcionarios.findById(comBatida.getId()).isPresent());
+
+        // Cadastro feito por engano, sem nenhuma batida: sai.
+        mvc.perform(post("/painel/funcionarios/{id}/excluir", semBatida.getId()).with(csrf()))
+                .andExpect(flash().attribute("ok", containsString("excluído")));
+        assertTrue(funcionarios.findById(semBatida.getId()).isEmpty());
+
+        // Caixinha Ativo desmarcada desativa; Editar volta para o painel.
+        mvc.perform(post("/painel/funcionarios/{id}/ativo", comBatida.getId()).with(csrf()).param("mes", "2026-11"))
+                .andExpect(redirectedUrl("/painel/funcionarios/" + comBatida.getId() + "/folha?mes=2026-11"));
+        assertTrue(!funcionarios.findById(comBatida.getId()).orElseThrow().isAtivo());
+        mvc.perform(post("/painel/funcionarios/{id}", comBatida.getId()).with(csrf())
+                        .param("nome", "Com Batida Editado").param("cpfInicio", "7777").param("ativo", "true")
+                        .param("mes", "2026-11"))
+                .andExpect(redirectedUrl("/painel?mes=2026-11"));
+        var editado = funcionarios.findById(comBatida.getId()).orElseThrow();
+        assertEquals("Com Batida Editado", editado.getNome());
+        assertTrue(editado.isAtivo());
     }
 }

@@ -41,6 +41,48 @@
 <!-- ⚠ ao lado do nome de quem tem pendência no mês -->
 <span th:fragment="aviso-pend(e)" th:if="${e.pendencias() > 0}" class="aviso-pend" role="img"
       th:attr="aria-label=${e.pendencias()} + ' pendência(s) no mês',title=${e.pendencias()} + ' pendência(s) no mês'">⚠</span>
+<!-- Ações de um funcionário na lista: abrir folha, editar o cadastro ali mesmo e excluir.
+     Os campos usam form="..." porque a tabela já está dentro do formulário de exportar. -->
+<td th:fragment="acoes-funcionario(f)" class="direita acoes-func">
+    <a class="botao pequeno" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes})}">Abrir folha</a>
+    <details class="editar-func">
+        <summary class="botao secundario pequeno">Editar</summary>
+        <div class="painel-editar" th:with="fid=${'editar-' + f.id}">
+            <label>Nome <input name="nome" th:form="${fid}" th:value="${f.nome}" maxlength="120" required></label>
+            <label>4 primeiros números do CPF <input name="cpfInicio" th:form="${fid}" th:value="${f.cpfInicio}" pattern="\d{4}" required></label>
+            <label>Começou em <input type="date" name="inicio" th:form="${fid}" th:value="${f.inicio}"></label>
+            <label>Entrada <input type="time" name="jornadaEntrada" th:form="${fid}" th:value="${f.jornadaEntrada}"></label>
+            <label>Saída <input type="time" name="jornadaSaida" th:form="${fid}" th:value="${f.jornadaSaida}"></label>
+            <label>Intervalo (min) <input type="number" name="jornadaIntervaloMinutos" min="0" max="600" th:form="${fid}"
+                                          th:value="${f.jornadaIntervaloMinutos}"></label>
+            <label class="check"><input type="checkbox" name="ativo" value="true" th:form="${fid}" th:checked="${f.ativo}"> Ativo</label>
+            <div class="painel-editar-botoes">
+                <button type="submit" class="primario pequeno" th:form="${fid}">Salvar cadastro</button>
+                <button type="submit" class="perigo pequeno" th:form="${'excluir-' + f.id}"
+                        th:attr="data-nome=${f.nome}"
+                        onclick="return confirm('Excluir o cadastro de ' + this.dataset.nome + '? Só funciona para quem nunca bateu ponto.')">Excluir</button>
+            </div>
+        </div>
+    </details>
+</td>
+<!-- Formulários vazios que recebem os campos acima (ficam fora do formulário de exportar). -->
+<th:block th:fragment="forms-funcionarios(lista)">
+    <th:block th:each="f : ${lista}">
+        <form th:id="${'editar-' + f.id}" th:action="@{/painel/funcionarios/{id}(id=${f.id})}" method="post">
+            <input type="hidden" name="mes" th:value="${mes}"></form>
+        <form th:id="${'excluir-' + f.id}" th:action="@{/painel/funcionarios/{id}/excluir(id=${f.id})}" method="post">
+            <input type="hidden" name="mes" th:value="${mes}"></form>
+    </th:block>
+</th:block>
+<!-- Ícone de cada tipo de batida, como na Apponte: ▶ entrada, garfo e faca no intervalo, volta no retorno, ■ saída. -->
+<svg th:fragment="icone-batida(tipo)" viewBox="0 0 24 24" aria-hidden="true" th:switch="${tipo.name()}">
+    <path th:case="'ENTRADA'" d="M9 6.5v11l9-5.5z" fill="currentColor"/>
+    <path th:case="'INTERVALO'" d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M16.5 3c-1.6 1-2.5 3.4-2.5 7h2.5v11"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path th:case="'RETORNO'" d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"
+          fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect th:case="*" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>
+</svg>
 <!-- Botão que abre/fecha linhas marcadas como .recolhivel dentro do alvo -->
 <button th:fragment="alternar(alvo, abrir, fechar)" type="button" class="alternar" aria-expanded="false"
         th:attr="data-alvo=${alvo},data-abrir=${abrir},data-fechar=${fechar}" th:text="${abrir}">Ver tudo</button>

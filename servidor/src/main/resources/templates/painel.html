@@ -57,7 +57,7 @@
                         <span th:replace="~{fragmentos :: aviso-pend(${e})}"></span></td>
                     <td class="num" th:text="${e.total().isZero()} ? '—' : ${@fmt.horas(e.total())}">0:00</td>
                     <td class="num"><span th:class="${e.pendencias() > 0} ? 'pilula vermelha' : 'pilula'" th:text="${e.pendencias()}">0</span></td>
-                    <td class="direita"><a class="botao pequeno" th:href="@{/painel/funcionarios/{id}/folha(id=${e.funcionario().id}, mes=${mes})}">Abrir folha</a></td>
+                    <td th:replace="~{fragmentos :: acoes-funcionario(${e.funcionario()})}"></td>
                 </tr>
                 <tr th:each="f : ${funcionarios}" th:if="${!f.ativo}" class="inativo">
                     <td class="selecao"><input type="checkbox" name="ids" th:value="${f.id}"
@@ -65,11 +65,12 @@
                     <td class="mono" th:text="${f.matricula}"></td>
                     <td><span th:text="${f.nome}"></span> <span class="pilula">inativo</span></td>
                     <td></td><td></td>
-                    <td class="direita"><a class="botao pequeno" th:href="@{/painel/funcionarios/{id}/folha(id=${f.id}, mes=${mes})}">Abrir folha</a></td>
+                    <td th:replace="~{fragmentos :: acoes-funcionario(${f})}"></td>
                 </tr>
                 </tbody>
             </table>
             </form>
+            <th:block th:replace="~{fragmentos :: forms-funcionarios(${funcionarios})}"></th:block>
         </section>
 
         <section class="cartao">

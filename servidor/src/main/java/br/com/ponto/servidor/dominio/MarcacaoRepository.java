@@ -16,6 +16,8 @@ public interface MarcacaoRepository extends JpaRepository<Marcacao, Long> {
 
     Optional<Marcacao> findByIdLocal(String idLocal);
 
+    boolean existsByFuncionario(Funcionario funcionario);
+
     /** Todas as marcações do período, inclusive as corrigidas (histórico). */
     List<Marcacao> findByFuncionarioAndDataHoraBetweenOrderByDataHoraAsc(
             Funcionario funcionario, LocalDateTime inicio, LocalDateTime fim);

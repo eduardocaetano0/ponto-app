@@ -12,12 +12,17 @@
             <span class="avatar" th:text="${#strings.substring(f.nome, 0, 1)}">A</span>
             <div>
                 <h1><span th:text="${f.nome}">Nome</span> <span th:replace="~{fragmentos :: aviso-pend(${espelho})}"></span></h1>
-                <p class="sobre">
+                <div class="sobre">
                     Matrícula <span class="mono" th:text="${f.matricula}">0001</span>
-                    <span th:class="${f.ativo} ? 'pilula verde' : 'pilula'" th:text="${f.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
+                    <form th:action="@{/painel/funcionarios/{id}/ativo(id=${f.id})}" method="post" class="inline ativo-form">
+                        <input type="hidden" name="mes" th:value="${mes}">
+                        <label class="check"><input type="checkbox" name="ativo" value="true" th:checked="${f.ativo}"
+                                                    onchange="this.form.submit()"> Ativo</label>
+                        <noscript><button type="submit" class="secundario pequeno">Salvar</button></noscript>
+                    </form>
                     <span th:if="${f.inicio != null}" th:text="'desde ' + ${@fmt.data(f.inicio)}">desde 01/12/2026</span>
                     <span th:text="${f.jornadaTexto.isEmpty()} ? 'sem jornada definida' : 'jornada ' + ${f.jornadaTexto}">jornada 08:30 às 15:00 (0:30)</span>
-                </p>
+                </div>
             </div>
         </div>
         <nav th:replace="~{fragmentos :: navega-mes(${'/painel/funcionarios/' + f.id + '/folha'})}"></nav>
@@ -91,7 +96,7 @@
 
                 <ul class="eventos" th:if="${!d.batidas().isEmpty() or d.ocorrencia() != null}">
                     <li th:each="t : ${tiposMarcacao}" th:if="${d.batida(t) != null}" th:with="b=${d.batida(t)}" class="evento">
-                        <span class="icone-evento" aria-hidden="true">✓</span>
+                        <span class="icone-evento" aria-hidden="true"><svg th:replace="~{fragmentos :: icone-batida(${t})}"></svg></span>
                         <span class="evento-tipo" th:text="${t.rotulo}">Entrada</span>
                         <strong class="evento-hora" th:text="${@fmt.hora(b.dataHora)}">08:24:06</strong>
                         <a th:if="${b.temFoto()}" class="pilula" target="_blank" title="Ver a foto"
@@ -155,21 +160,6 @@
         <button th:replace="~{fragmentos :: alternar('#historico', 'Ver todo o histórico ▾', 'Mostrar só as últimas ▴')}"></button>
     </section>
 
-    <section class="cartao">
-        <h2>Cadastro</h2>
-        <form th:action="@{/painel/funcionarios/{id}(id=${f.id})}" method="post" class="linha-form">
-            <input type="hidden" name="mes" th:value="${mes}">
-            <label class="cresce">Nome <input name="nome" th:value="${f.nome}" maxlength="120" required></label>
-            <label>4 primeiros números do CPF <input name="cpfInicio" th:value="${f.cpfInicio}" pattern="\d{4}" required></label>
-            <label>Começou em <input type="date" name="inicio" th:value="${f.inicio}"></label>
-            <label>Entrada <input type="time" name="jornadaEntrada" th:value="${f.jornadaEntrada}"></label>
-            <label>Saída <input type="time" name="jornadaSaida" th:value="${f.jornadaSaida}"></label>
-            <label>Intervalo (min) <input type="number" name="jornadaIntervaloMinutos" min="0" max="600"
-                                          th:value="${f.jornadaIntervaloMinutos}"></label>
-            <label class="check"><input type="checkbox" name="ativo" value="true" th:checked="${f.ativo}"> Ativo</label>
-            <button type="submit" class="secundario">Salvar cadastro</button>
-        </form>
-    </section>
 </main>
 <script th:replace="~{fragmentos :: scripts}"></script>
 </body>

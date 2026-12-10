@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface OcorrenciaRepository extends JpaRepository<Ocorrencia, Long> {
 
+    boolean existsByFuncionario(Funcionario funcionario);
+
     Optional<Ocorrencia> findByFuncionarioAndData(Funcionario funcionario, LocalDate data);
 
     List<Ocorrencia> findByFuncionarioAndDataBetweenOrderByDataAsc(Funcionario funcionario, LocalDate inicio, LocalDate fim);
