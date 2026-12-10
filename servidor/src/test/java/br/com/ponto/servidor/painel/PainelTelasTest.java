@@ -4,6 +4,7 @@ import br.com.ponto.servidor.dominio.Funcionario;
 import br.com.ponto.servidor.dominio.FuncionarioRepository;
 import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -12,11 +13,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,5 +56,29 @@ class PainelTelasTest {
                 .andExpect(content().string(containsString("jornada 08:30 às 15:00 (0:30)")))
                 .andExpect(content().string(containsString("Saldo")));
         mvc.perform(get("/painel/planilha").param("mes", mes.toString())).andExpect(status().isOk());
+    }
+
+    @Test
+    void exportaSoOsFuncionariosMarcados() throws Exception {
+        Funcionario a = funcionarios.save(new Funcionario("8011", "Marcado", "1111"));
+        funcionarios.save(new Funcionario("8012", "Nao Marcado", "2222"));
+
+        mvc.perform(get("/painel").param("mes", "2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"ids\" value=\"" + a.getId() + "\"")))
+                .andExpect(content().string(containsString("Selecionar todos")));
+
+        byte[] so = mvc.perform(get("/painel/planilha").param("mes", "2026-11").param("ids", a.getId().toString()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new XSSFWorkbook(new ByteArrayInputStream(so))) {
+            assertEquals(2, wb.getNumberOfSheets(), "resumo + a aba do marcado");
+            assertEquals("8011 - Marcado", wb.getSheetName(1));
+        }
+
+        byte[] todos = mvc.perform(get("/painel/planilha").param("mes", "2026-11"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new XSSFWorkbook(new ByteArrayInputStream(todos))) {
+            assertTrue(wb.getNumberOfSheets() >= 3, "sem marcar ninguém vão todos os ativos");
+        }
     }
 }

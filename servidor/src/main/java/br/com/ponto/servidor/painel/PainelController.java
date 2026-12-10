@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -218,9 +219,16 @@ public class PainelController {
     }
 
     @GetMapping("/painel/planilha")
-    ResponseEntity<byte[]> baixarPlanilha(@RequestParam(required = false) String mes) {
+    ResponseEntity<byte[]> baixarPlanilha(@RequestParam(required = false) String mes,
+                                          @RequestParam(required = false) List<Long> ids) {
         YearMonth m = mes(mes);
-        byte[] xlsx = planilha.gerar(espelhos.montarTodos(m, hoje()));
+        // Nenhum marcado no painel = todos; marcados = só eles (inativos também), em ordem de nome.
+        List<Espelho> lista = ids == null || ids.isEmpty() ? espelhos.montarTodos(m, hoje())
+                : funcionarios.findAllById(ids).stream()
+                        .sorted(Comparator.comparing(Funcionario::getNome))
+                        .map(f -> espelhos.montar(f, m, hoje()))
+                        .toList();
+        byte[] xlsx = planilha.gerar(lista);
         String nome = "ponto-%d-%02d.xlsx".formatted(m.getYear(), m.getMonthValue());
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())

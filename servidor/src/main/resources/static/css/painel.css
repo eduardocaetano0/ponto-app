@@ -151,6 +151,14 @@ form.inline input { min-height: 32px; width: 140px; font-size: 13px; }
 .cartao-login form { display: grid; gap: 14px; }
 .cartao-login .sub { margin: 2px 0 18px; color: var(--roxo); font-weight: 600; }
 
+/* Espelho em massa: seleção de funcionários para exportar */
+.barra-exportar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--roxo-claro); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+.barra-exportar label.check { color: var(--roxo); font-weight: 600; }
+th.selecao, td.selecao { width: 52px; white-space: nowrap; }
+td.selecao input { width: 18px; height: 18px; min-height: 0; accent-color: var(--roxo); vertical-align: middle; }
+.aviso-pend { color: #9A5B00; margin-left: 4px; font-size: 15px; }
+
 /* Folha: atraso e saldo */
 td.atraso { color: #9A5B00; font-weight: 700; }
 .numero.aviso-atraso strong { color: #9A5B00; }
