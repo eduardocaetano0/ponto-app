@@ -90,7 +90,7 @@
                 </div>
 
                 <ul class="eventos" th:if="${!d.batidas().isEmpty() or d.ocorrencia() != null}">
-                    <li th:each="t : ${tiposMarcacao}" th:with="b=${d.batida(t)}" th:if="${b != null}" class="evento">
+                    <li th:each="t : ${tiposMarcacao}" th:if="${d.batida(t) != null}" th:with="b=${d.batida(t)}" class="evento">
                         <span class="icone-evento" aria-hidden="true">✓</span>
                         <span class="evento-tipo" th:text="${t.rotulo}">Entrada</span>
                         <strong class="evento-hora" th:text="${@fmt.hora(b.dataHora)}">08:24:06</strong>
