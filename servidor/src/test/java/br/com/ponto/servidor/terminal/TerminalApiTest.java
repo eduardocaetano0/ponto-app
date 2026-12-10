@@ -41,9 +41,13 @@ class TerminalApiTest {
     }
 
     private MockMultipartHttpServletRequestBuilder marcar(String tipo, String idLocal) {
+        return marcar(tipo, idLocal, "1234");
+    }
+
+    private MockMultipartHttpServletRequestBuilder marcar(String tipo, String idLocal, String cpf) {
         var foto = new MockMultipartFile("foto", "foto.jpg", MediaType.IMAGE_JPEG_VALUE, new byte[]{(byte) 0xFF, (byte) 0xD8, 1, 2, 3});
         return (MockMultipartHttpServletRequestBuilder) multipart("/api/terminal/marcacoes").file(foto)
-                .param("matricula", "0001").param("cpfInicio", "1234").param("tipo", tipo)
+                .param("matricula", "0001").param("cpfInicio", cpf).param("tipo", tipo)
                 .param("dataHora", LocalDateTime.now(br.com.ponto.servidor.PontoServidorApplication.FUSO).truncatedTo(ChronoUnit.SECONDS).toString())
                 .param("idLocal", idLocal)
                 .header(TerminalChaveFilter.CABECALHO, CHAVE);
@@ -69,6 +73,8 @@ class TerminalApiTest {
         String id = UUID.randomUUID().toString();
         mvc.perform(marcar("SAIDA", id)).andExpect(status().isCreated()).andExpect(jsonPath("$.repetida").value(false));
         mvc.perform(marcar("SAIDA", id)).andExpect(status().isOk()).andExpect(jsonPath("$.repetida").value(true));
+        // reenvio com CPF errado não devolve a batida: confere quem é antes de olhar o idLocal
+        mvc.perform(marcar("SAIDA", id, "9999")).andExpect(status().isForbidden());
         // outra Saída no mesmo dia, com outro id, é recusada
         mvc.perform(marcar("SAIDA", UUID.randomUUID().toString())).andExpect(status().isConflict());
     }

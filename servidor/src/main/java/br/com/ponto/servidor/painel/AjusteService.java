@@ -35,10 +35,8 @@ public class AjusteService {
     public Marcacao lancarBatida(Funcionario f, LocalDateTime dataHora, TipoMarcacao tipo,
                                  String justificativa, String usuario) {
         exigir(justificativa);
-        LocalDate dia = dataHora.toLocalDate();
         Long substitui = null;
-        for (Marcacao m : marcacoes.findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
-                f, Marcacao.Situacao.ATIVA, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay().minusNanos(1))) {
+        for (Marcacao m : marcacoes.ativasDoDia(f, dataHora.toLocalDate())) {
             if (m.getTipo() == tipo) {
                 m.mudarSituacao(Marcacao.Situacao.SUBSTITUIDA, usuario, null);
                 substitui = m.getId();
@@ -66,9 +64,7 @@ public class AjusteService {
         if (m.getSituacao() != Marcacao.Situacao.DESCONSIDERADA) {
             throw new IllegalArgumentException("Só dá para voltar uma batida que foi tirada da folha");
         }
-        LocalDate dia = m.getDataHora().toLocalDate();
-        boolean ocupado = marcacoes.findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
-                        m.getFuncionario(), Marcacao.Situacao.ATIVA, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay().minusNanos(1))
+        boolean ocupado = marcacoes.ativasDoDia(m.getFuncionario(), m.getDataHora().toLocalDate())
                 .stream().anyMatch(x -> x.getTipo() == m.getTipo());
         if (ocupado) {
             throw new IllegalArgumentException("Já existe outra batida de " + m.getTipo().getRotulo()

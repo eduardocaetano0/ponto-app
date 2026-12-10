@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,12 @@ public interface MarcacaoRepository extends JpaRepository<Marcacao, Long> {
     /** Todas as marcações do período, inclusive as corrigidas (histórico). */
     List<Marcacao> findByFuncionarioAndDataHoraBetweenOrderByDataHoraAsc(
             Funcionario funcionario, LocalDateTime inicio, LocalDateTime fim);
+
+    /** Batidas que valem num dia, em ordem de hora. */
+    default List<Marcacao> ativasDoDia(Funcionario f, LocalDate dia) {
+        return findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
+                f, Marcacao.Situacao.ATIVA, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay().minusNanos(1));
+    }
 
     List<Marcacao> findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
             Funcionario funcionario, Marcacao.Situacao situacao, LocalDateTime inicio, LocalDateTime fim);

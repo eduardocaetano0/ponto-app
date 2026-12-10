@@ -166,15 +166,7 @@ td.atraso { color: #9A5B00; font-weight: 700; }
 @media (max-width: 720px) {
     .menu { margin-left: 8px; }
     main { padding: 16px 14px 56px; }
-    .com-acao { position: relative; }
-.cadastro-novo > summary { position: absolute; top: 14px; right: 18px; list-style: none; }
-.cadastro-novo > summary::-webkit-details-marker { display: none; }
-.cadastro-novo[open] > summary { background: var(--roxo-claro); }
-.cadastro-novo form { background: var(--lilas); border-radius: 10px; padding: 12px; margin: 0 0 12px; }
-.linha-form.compacto { gap: 10px; }
-.linha-form.compacto .curto input { width: 120px; }
-.linha-form.compacto .nome { flex: 1 1 200px; max-width: 320px; }
-.duas-colunas { grid-template-columns: 1fr; }
+    .duas-colunas { grid-template-columns: 1fr; }
     .grade-form { grid-template-columns: 1fr 1fr; }
     .mes-atual strong { min-width: 0; }
     .cadastro-novo > summary { position: static; margin: 0 0 10px; }

@@ -115,7 +115,7 @@ public class PainelController {
                   @RequestParam(required = false) Integer jornadaIntervaloMinutos,
                   @RequestParam(required = false) String mes, RedirectAttributes ra) {
         Funcionario f = funcionario(id);
-        try {
+        tentar(ra, "Cadastro atualizado", () -> {
             validarFuncionario(f.getMatricula(), nome, cpfInicio);
             // Valida a jornada antes de mexer no resto: se estiver errada, nada é salvo.
             f.setJornada(jornadaEntrada, jornadaSaida, jornadaIntervaloMinutos);
@@ -124,10 +124,7 @@ public class PainelController {
             f.setAtivo(ativo);
             f.setInicio(inicio);
             funcionarios.save(f);
-            ra.addFlashAttribute("ok", "Cadastro atualizado");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("erro", e.getMessage());
-        }
+        });
         return voltar(id, mes);
     }
 
@@ -150,12 +147,8 @@ public class PainelController {
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora,
                         @RequestParam TipoMarcacao tipo, @RequestParam String justificativa,
                         @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
-        try {
-            ajustes.lancarBatida(funcionario(id), data.atTime(hora), tipo, justificativa, quem.getName());
-            ra.addFlashAttribute("ok", tipo.getRotulo() + " de " + data.getDayOfMonth() + "/" + data.getMonthValue() + " lançada");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("erro", e.getMessage());
-        }
+        tentar(ra, tipo.getRotulo() + " de " + data.getDayOfMonth() + "/" + data.getMonthValue() + " lançada",
+                () -> ajustes.lancarBatida(funcionario(id), data.atTime(hora), tipo, justificativa, quem.getName()));
         return voltar(id, mes);
     }
 
@@ -163,12 +156,8 @@ public class PainelController {
     String desconsiderar(@PathVariable Long marcacaoId, @RequestParam String justificativa,
                          @RequestParam(required = false) String mes, Principal quem, RedirectAttributes ra) {
         Long funcionarioId = dono(marcacaoId);
-        try {
-            ajustes.desconsiderar(marcacaoId, justificativa, quem.getName());
-            ra.addFlashAttribute("ok", "Batida tirada da folha. Ela continua no histórico e pode voltar.");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("erro", e.getMessage());
-        }
+        tentar(ra, "Batida tirada da folha. Ela continua no histórico e pode voltar.",
+                () -> ajustes.desconsiderar(marcacaoId, justificativa, quem.getName()));
         return voltar(funcionarioId, mes);
     }
 
@@ -176,12 +165,7 @@ public class PainelController {
     String restaurar(@PathVariable Long marcacaoId, @RequestParam(required = false) String mes,
                      Principal quem, RedirectAttributes ra) {
         Long funcionarioId = dono(marcacaoId);
-        try {
-            ajustes.restaurar(marcacaoId, quem.getName());
-            ra.addFlashAttribute("ok", "Batida voltou para a folha");
-        } catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("erro", e.getMessage());
-        }
+        tentar(ra, "Batida voltou para a folha", () -> ajustes.restaurar(marcacaoId, quem.getName()));
         return voltar(funcionarioId, mes);
     }
 
@@ -263,6 +247,16 @@ public class PainelController {
             return YearMonth.parse(texto);
         } catch (DateTimeParseException e) {
             return YearMonth.from(hoje());
+        }
+    }
+
+    /** Faz a ação e deixa o aviso de "ok" (ou o motivo do erro de validação) para a próxima tela. */
+    private static void tentar(RedirectAttributes ra, String ok, Runnable acao) {
+        try {
+            acao.run();
+            ra.addFlashAttribute("ok", ok);
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("erro", e.getMessage());
         }
     }
 

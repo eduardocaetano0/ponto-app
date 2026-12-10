@@ -56,8 +56,7 @@ public class TerminalService {
     }
 
     public List<Marcacao> ativasDoDia(Funcionario f, LocalDate dia) {
-        return marcacoes.findByFuncionarioAndSituacaoAndDataHoraBetweenOrderByDataHoraAsc(
-                f, Marcacao.Situacao.ATIVA, dia.atStartOfDay(), dia.plusDays(1).atStartOfDay().minusNanos(1));
+        return marcacoes.ativasDoDia(f, dia);
     }
 
     public LocalDate hoje() {
@@ -68,11 +67,12 @@ public class TerminalService {
     @Transactional
     public Resultado registrar(String matricula, String cpfInicio, TipoMarcacao tipo,
                                LocalDateTime dataHora, String idLocal, byte[] foto) {
-        var repetida = marcacoes.findByIdLocal(idLocal);
+        // Confere matrícula e CPF antes do reenvio: o idLocal sozinho não pode devolver a batida de outra pessoa.
+        Funcionario f = identificar(matricula, cpfInicio);
+        var repetida = marcacoes.findByIdLocal(idLocal).filter(m -> m.getFuncionario().getId().equals(f.getId()));
         if (repetida.isPresent()) {
             return new Resultado(repetida.get(), true);
         }
-        Funcionario f = identificar(matricula, cpfInicio);
 
         Instant agora = relogio.instant();
         LocalDateTime agoraLocal = LocalDateTime.ofInstant(agora, PontoServidorApplication.FUSO);

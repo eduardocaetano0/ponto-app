@@ -132,11 +132,11 @@ fun TelaFoto(
         ) {
             when {
                 !permitido -> BotaoAcao(
-                    "Permitir câmera", Icons.Filled.PhotoCamera, Roxo, Modifier.weight(1f),
+                    "Permitir câmera", Icons.Filled.PhotoCamera, Modifier.weight(1f),
                 ) { pedirPermissao.launch(Manifest.permission.CAMERA) }
 
                 foto == null -> BotaoAcao(
-                    "Tirar foto para ${tipo.rotulo.lowercase()}", Icons.Filled.PhotoCamera, Roxo, Modifier.weight(1f),
+                    "Tirar foto para ${tipo.rotulo.lowercase()}", Icons.Filled.PhotoCamera, Modifier.weight(1f),
                 ) {
                     val c = captura ?: return@BotaoAcao
                     val destino = File(context.cacheDir, "foto_ponto.jpg")
@@ -166,7 +166,7 @@ fun TelaFoto(
                         Spacer(Modifier.width(8.dp))
                         Text("Tirar outra", style = MaterialTheme.typography.titleMedium)
                     }
-                    BotaoAcao("Enviar", Icons.AutoMirrored.Filled.Send, Roxo, Modifier.weight(1f)) {
+                    BotaoAcao("Enviar", Icons.AutoMirrored.Filled.Send, Modifier.weight(1f)) {
                         foto?.let(onEnviar)
                     }
                 }
@@ -226,13 +226,12 @@ private fun PreviewCamera(onPronta: (ImageCapture?) -> Unit, onErro: (String) ->
 private fun BotaoAcao(
     texto: String,
     icone: androidx.compose.ui.graphics.vector.ImageVector,
-    cor: androidx.compose.ui.graphics.Color,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = cor, contentColor = Branco),
+        colors = ButtonDefaults.buttonColors(containerColor = Roxo, contentColor = Branco),
         modifier = modifier.heightIn(min = 56.dp),
     ) {
         Icon(icone, null, modifier = Modifier.size(24.dp))
