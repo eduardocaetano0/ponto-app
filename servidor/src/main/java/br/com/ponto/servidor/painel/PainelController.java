@@ -206,18 +206,50 @@ public class PainelController {
     ResponseEntity<byte[]> baixarPlanilha(@RequestParam(required = false) String mes,
                                           @RequestParam(required = false) List<Long> ids) {
         YearMonth m = mes(mes);
-        // Nenhum marcado no painel = todos; marcados = só eles (inativos também), em ordem de nome.
-        List<Espelho> lista = ids == null || ids.isEmpty() ? espelhos.montarTodos(m, hoje())
-                : funcionarios.findAllById(ids).stream()
-                        .sorted(Comparator.comparing(Funcionario::getNome))
-                        .map(f -> espelhos.montar(f, m, hoje()))
-                        .toList();
-        byte[] xlsx = planilha.gerar(lista);
+        byte[] xlsx = planilha.gerar(selecionados(m, ids));
         String nome = "ponto-%d-%02d.xlsx".formatted(m.getYear(), m.getMonthValue());
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nome).build().toString())
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(xlsx);
+    }
+
+    @GetMapping("/painel/relatorios")
+    String relatorios(@RequestParam(required = false) String mes, Model model) {
+        YearMonth m = mes(mes);
+        model.addAttribute("mes", m);
+        model.addAttribute("espelhos", espelhos.montarTodos(m, hoje()));
+        return "relatorios";
+    }
+
+    /** Pendências e atrasos de todos no mês, numa lista só. */
+    @GetMapping("/painel/relatorios/inconsistencias")
+    String inconsistencias(@RequestParam(required = false) String mes, Model model) {
+        YearMonth m = mes(mes);
+        model.addAttribute("mes", m);
+        model.addAttribute("espelhos", espelhos.montarTodos(m, hoje()));
+        return "inconsistencias";
+    }
+
+    /** Espelho em massa para imprimir ou salvar em PDF pelo navegador: um funcionário por página. */
+    @GetMapping("/painel/relatorios/espelho")
+    String espelhoParaImprimir(@RequestParam(required = false) String mes,
+                               @RequestParam(required = false) List<Long> ids, Model model) {
+        YearMonth m = mes(mes);
+        model.addAttribute("mes", m);
+        model.addAttribute("espelhos", selecionados(m, ids));
+        model.addAttribute("tiposMarcacao", TipoMarcacao.values());
+        model.addAttribute("hoje", hoje());
+        return "espelho-impressao";
+    }
+
+    /** Nenhum marcado = todos; marcados = só eles (inativos também), em ordem de nome. */
+    private List<Espelho> selecionados(YearMonth m, List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return espelhos.montarTodos(m, hoje());
+        return funcionarios.findAllById(ids).stream()
+                .sorted(Comparator.comparing(Funcionario::getNome))
+                .map(f -> espelhos.montar(f, m, hoje()))
+                .toList();
     }
 
     /** Dias que aparecem com a folha recolhida: os 4 mais recentes até hoje (mês futuro: os 4 primeiros). */

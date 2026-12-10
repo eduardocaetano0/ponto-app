@@ -11,7 +11,7 @@
         <div class="pessoa">
             <span class="avatar" th:text="${#strings.substring(f.nome, 0, 1)}">A</span>
             <div>
-                <h1 th:text="${f.nome}">Nome</h1>
+                <h1><span th:text="${f.nome}">Nome</span> <span th:replace="~{fragmentos :: aviso-pend(${espelho})}"></span></h1>
                 <p class="sobre">
                     Matrícula <span class="mono" th:text="${f.matricula}">0001</span>
                     <span th:class="${f.ativo} ? 'pilula verde' : 'pilula'" th:text="${f.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>

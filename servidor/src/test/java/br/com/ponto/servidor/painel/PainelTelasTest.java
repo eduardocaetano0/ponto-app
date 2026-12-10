@@ -19,6 +19,7 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -80,5 +81,40 @@ class PainelTelasTest {
         try (var wb = new XSSFWorkbook(new ByteArrayInputStream(todos))) {
             assertTrue(wb.getNumberOfSheets() >= 3, "sem marcar ninguém vão todos os ativos");
         }
+    }
+
+    @Test
+    void relatoriosInconsistenciasEEspelhoParaImprimir() throws Exception {
+        Funcionario novo = new Funcionario("8021", "Relatorio Marcado", "4444");
+        novo.setJornada(LocalTime.of(8, 30), LocalTime.of(15, 0), 30);
+        Funcionario a = funcionarios.save(novo);
+        funcionarios.save(new Funcionario("8022", "Relatorio Fora", "5555"));
+        // Entrou 25 min atrasado e não bateu o resto: pendência e atraso no mesmo dia.
+        ajustes.lancarBatida(a, LocalDate.of(2026, 11, 4).atTime(8, 55), TipoMarcacao.ENTRADA, "teste", "caroline");
+
+        mvc.perform(get("/painel/relatorios").param("mes", "2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Relatório de inconsistências de ponto")))
+                .andExpect(content().string(containsString("Espelho de ponto em massa")))
+                .andExpect(content().string(containsString("Espelho de ponto em Excel")))
+                .andExpect(content().string(containsString("pendência(s) no mês")));
+
+        mvc.perform(get("/painel/relatorios/inconsistencias").param("mes", "2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Falta a saída")))
+                .andExpect(content().string(containsString("Atraso de 0:25")));
+
+        mvc.perform(get("/painel/relatorios/espelho").param("mes", "2026-11").param("ids", a.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Relatorio Marcado")))
+                .andExpect(content().string(not(containsString("Relatorio Fora"))))
+                .andExpect(content().string(containsString("08:55*")))
+                .andExpect(content().string(containsString("Assinatura do colaborador")));
+
+        // ⚠ ao lado do nome no painel e na folha
+        mvc.perform(get("/painel").param("mes", "2026-11"))
+                .andExpect(content().string(containsString("pendência(s) no mês")));
+        mvc.perform(get("/painel/funcionarios/{id}/folha", a.getId()).param("mes", "2026-11"))
+                .andExpect(content().string(containsString("pendência(s) no mês")));
     }
 }

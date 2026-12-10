@@ -37,11 +37,12 @@
                 </form>
             </details>
             <!-- Espelho em massa: marca um, vários ou todos e exporta a planilha só deles. -->
-            <form id="exportar" th:action="@{/painel/planilha}" method="get">
+            <form class="selecao-funcionarios" th:action="@{/painel/planilha}" method="get">
             <input type="hidden" name="mes" th:value="${mes}">
             <div class="barra-exportar">
-                <label class="check"><input type="checkbox" id="todos"> Selecionar todos</label>
-                <button type="submit" class="primario" id="botao-exportar">Exportar planilha de todos</button>
+                <label class="check"><input type="checkbox" class="todos"> Selecionar todos</label>
+                <span class="contagem" aria-live="polite"></span>
+                <button type="submit" class="primario">Exportar planilha</button>
             </div>
             <table>
                 <thead><tr><th class="selecao"></th><th>Matrícula</th><th>Nome</th><th class="num">Horas</th><th class="num">Pendências</th><th></th></tr></thead>
@@ -50,10 +51,10 @@
                     <td class="selecao">
                         <input type="checkbox" name="ids" th:value="${e.funcionario().id}"
                                th:attr="aria-label='Selecionar ' + ${e.funcionario().nome}">
-                        <span th:if="${e.pendencias() > 0}" class="aviso-pend" title="Tem pendência no mês">⚠</span>
                     </td>
                     <td class="mono" th:text="${e.funcionario().matricula}">0001</td>
-                    <td th:text="${e.funcionario().nome}">Nome</td>
+                    <td><span th:text="${e.funcionario().nome}">Nome</span>
+                        <span th:replace="~{fragmentos :: aviso-pend(${e})}"></span></td>
                     <td class="num" th:text="${e.total().isZero()} ? '—' : ${@fmt.horas(e.total())}">0:00</td>
                     <td class="num"><span th:class="${e.pendencias() > 0} ? 'pilula vermelha' : 'pilula'" th:text="${e.pendencias()}">0</span></td>
                     <td class="direita"><a class="botao pequeno" th:href="@{/painel/funcionarios/{id}/folha(id=${e.funcionario().id}, mes=${mes})}">Abrir folha</a></td>
@@ -90,26 +91,5 @@
 
 </main>
 <script th:replace="~{fragmentos :: scripts}"></script>
-<script>
-    // "Selecionar todos" marca/desmarca tudo; o botão diz quantos vão na planilha (nenhum marcado = todos).
-    (function () {
-        var todos = document.getElementById('todos');
-        var botao = document.getElementById('botao-exportar');
-        var caixas = Array.prototype.slice.call(document.querySelectorAll('#exportar input[name="ids"]'));
-        function atualizar() {
-            var n = caixas.filter(function (c) { return c.checked; }).length;
-            todos.checked = n > 0 && n === caixas.length;
-            todos.indeterminate = n > 0 && n < caixas.length;
-            botao.textContent = n === 0 ? 'Exportar planilha de todos'
-                : 'Exportar planilha (' + n + (n === 1 ? ' funcionário)' : ' funcionários)');
-        }
-        todos.addEventListener('change', function () {
-            caixas.forEach(function (c) { c.checked = todos.checked; });
-            atualizar();
-        });
-        caixas.forEach(function (c) { c.addEventListener('change', atualizar); });
-        atualizar();
-    })();
-</script>
 </body>
 </html>

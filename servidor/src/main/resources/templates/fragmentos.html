@@ -17,6 +17,7 @@
     </a>
     <nav class="menu" aria-label="Seções">
         <a th:href="@{/painel}">Painel</a>
+        <a th:href="@{/painel/relatorios}">Relatórios</a>
     </nav>
     <form th:action="@{/logout}" method="post" class="usuario">
         <span class="chip-usuario" th:text="${#authentication.name}">usuário</span>
@@ -37,6 +38,9 @@
     </label>
     <a class="botao secundario" th:href="@{${base}(mes=${mes.plusMonths(1)})}" aria-label="Próximo mês">›</a>
 </nav>
+<!-- ⚠ ao lado do nome de quem tem pendência no mês -->
+<span th:fragment="aviso-pend(e)" th:if="${e.pendencias() > 0}" class="aviso-pend" role="img"
+      th:attr="aria-label=${e.pendencias()} + ' pendência(s) no mês',title=${e.pendencias()} + ' pendência(s) no mês'">⚠</span>
 <!-- Botão que abre/fecha linhas marcadas como .recolhivel dentro do alvo -->
 <button th:fragment="alternar(alvo, abrir, fechar)" type="button" class="alternar" aria-expanded="false"
         th:attr="data-alvo=${alvo},data-abrir=${abrir},data-fechar=${fechar}" th:text="${abrir}">Ver tudo</button>
@@ -49,6 +53,24 @@
         input.addEventListener('change', function () {
             if (input.value) location.href = input.dataset.base + '?mes=' + input.value;
         });
+    });
+    // Seleção de funcionários (painel e relatórios): "Selecionar todos" marca tudo; nenhum marcado = vão todos.
+    document.querySelectorAll("form.selecao-funcionarios").forEach(function (form) {
+        var todos = form.querySelector(".todos");
+        var contagem = form.querySelector(".contagem");
+        var caixas = Array.prototype.slice.call(form.querySelectorAll("input[name=ids]"));
+        function atualizar() {
+            var n = caixas.filter(function (c) { return c.checked; }).length;
+            todos.checked = n > 0 && n === caixas.length;
+            todos.indeterminate = n > 0 && n < caixas.length;
+            contagem.textContent = n === 0 ? "Nenhum marcado: vão todos" : n + (n === 1 ? " marcado" : " marcados");
+        }
+        todos.addEventListener("change", function () {
+            caixas.forEach(function (c) { c.checked = todos.checked; });
+            atualizar();
+        });
+        caixas.forEach(function (c) { c.addEventListener("change", atualizar); });
+        atualizar();
     });
     // Sem JavaScript tudo fica aberto; com ele, as listas começam recolhidas.
     document.querySelectorAll('.alternar').forEach(function (b) {

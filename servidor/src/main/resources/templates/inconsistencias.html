@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragmentos :: cabeca('Inconsistências')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <a class="voltar" th:href="@{/painel/relatorios(mes=${mes})}">← Voltar aos relatórios</a>
+    <section class="cabecalho">
+        <h1>Inconsistências de ponto</h1>
+        <div class="acoes">
+            <nav th:replace="~{fragmentos :: navega-mes('/painel/relatorios/inconsistencias')}"></nav>
+        </div>
+    </section>
+
+    <section class="cartao" th:with="comAlgo=${espelhos.?[pendencias() > 0 or !totalAtraso().isZero()]}">
+        <p class="vazio" th:if="${comAlgo.isEmpty()}">Nenhuma inconsistência neste mês.</p>
+        <div class="rolagem" th:unless="${comAlgo.isEmpty()}">
+            <table>
+                <thead><tr><th>Colaborador</th><th>Data</th><th>Inconsistência</th><th></th></tr></thead>
+                <tbody>
+                <th:block th:each="e : ${comAlgo}">
+                    <tr th:each="d : ${e.dias()}" th:if="${d.pendencia() != null or !d.atraso().isZero()}">
+                        <td><strong th:text="${e.funcionario().nome}">Nome</strong>
+                            <span class="mono" th:text="${e.funcionario().matricula}">0001</span></td>
+                        <td th:text="${@fmt.data(d.data())} + ' ' + ${@fmt.diaSemana(d.data())}">01/12/2026 seg</td>
+                        <td>
+                            <span class="pend" th:if="${d.pendencia() != null}" th:text="${d.pendencia()}">Sem batida</span>
+                            <span class="atraso" th:unless="${d.atraso().isZero()}"
+                                  th:text="'Atraso de ' + ${@fmt.horas(d.atraso())}">Atraso de 0:25</span>
+                        </td>
+                        <td class="direita"><a class="botao pequeno"
+                               th:href="@{/painel/funcionarios/{id}/folha(id=${e.funcionario().id}, mes=${mes})}">Abrir folha</a></td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

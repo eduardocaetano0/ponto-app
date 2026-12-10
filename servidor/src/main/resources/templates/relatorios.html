@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head th:replace="~{fragmentos :: cabeca('Relatórios')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <section class="cabecalho">
+        <h1>Relatórios</h1>
+        <div class="acoes">
+            <nav th:replace="~{fragmentos :: navega-mes('/painel/relatorios')}"></nav>
+        </div>
+    </section>
+
+    <!-- Um formulário só: os dois espelhos usam os colaboradores marcados embaixo (nenhum = todos). -->
+    <form class="selecao-funcionarios" th:action="@{/painel/relatorios/espelho}" method="get">
+        <input type="hidden" name="mes" th:value="${mes}">
+
+        <div class="relatorios">
+            <a class="cartao-relatorio" th:href="@{/painel/relatorios/inconsistencias(mes=${mes})}">
+                <span class="icone alerta" aria-hidden="true">⚠</span>
+                <span>Relatório de inconsistências de ponto<small>Dias sem batida, batida faltando e atrasos do mês</small></span>
+            </a>
+            <button type="submit" class="cartao-relatorio" formtarget="_blank">
+                <span class="icone pdf" aria-hidden="true">PDF</span>
+                <span>Espelho de ponto em massa<small>Abre para imprimir ou salvar em PDF, um colaborador por página</small></span>
+            </button>
+            <button type="submit" class="cartao-relatorio" th:formaction="@{/painel/planilha}">
+                <span class="icone excel" aria-hidden="true">XLS</span>
+                <span>Espelho de ponto em Excel<small>Planilha com resumo e uma aba por colaborador</small></span>
+            </button>
+        </div>
+
+        <section class="cartao">
+            <h2>Colaboradores</h2>
+            <div class="barra-exportar">
+                <label class="check"><input type="checkbox" class="todos"> Selecionar todos</label>
+                <span class="contagem" aria-live="polite"></span>
+            </div>
+            <table>
+                <thead><tr><th class="selecao"></th><th>Matrícula</th><th>Nome</th><th class="num">Pendências</th></tr></thead>
+                <tbody>
+                <tr th:each="e : ${espelhos}" th:classappend="${!e.funcionario().ativo} ? 'inativo'">
+                    <td class="selecao"><input type="checkbox" name="ids" th:value="${e.funcionario().id}"
+                                               th:attr="aria-label='Selecionar ' + ${e.funcionario().nome}"></td>
+                    <td class="mono" th:text="${e.funcionario().matricula}">0001</td>
+                    <td><span th:text="${e.funcionario().nome}">Nome</span>
+                        <span th:replace="~{fragmentos :: aviso-pend(${e})}"></span>
+                        <span class="pilula" th:unless="${e.funcionario().ativo}">inativo</span></td>
+                    <td class="num"><span th:class="${e.pendencias() > 0} ? 'pilula vermelha' : 'pilula'" th:text="${e.pendencias()}">0</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </form>
+</main>
+<script th:replace="~{fragmentos :: scripts}"></script>
+</body>
+</html>

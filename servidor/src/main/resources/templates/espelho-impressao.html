@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title th:text="'Espelho de ponto · ' + ${#temporals.format(mes.atDay(1), 'MM/yyyy')}">Espelho de ponto</title>
+    <style>
+        /* Página para imprimir: o RH usa "Imprimir" → "Salvar como PDF" para ter o arquivo. */
+        @page { size: A4; margin: 12mm; }
+        body { font: 12px/1.35 Arial, Helvetica, sans-serif; color: #240931; margin: 0; background: #F5EEE0; }
+        .barra { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 10px 16px;
+            background: #4A1F60; color: #fff; }
+        .barra button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 8px 16px;
+            background: #fff; color: #4A1F60; cursor: pointer; }
+        .folha { background: #fff; max-width: 190mm; margin: 16px auto; padding: 12mm; box-sizing: border-box; }
+        .folha + .folha { break-before: page; }
+        h1 { font-size: 16px; margin: 0 0 2px; color: #4A1F60; }
+        .sobre { margin: 0 0 8px; color: #6B5A70; }
+        .totais { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 10px; font-weight: 700; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #D8CCE0; padding: 3px 5px; text-align: left; }
+        th { background: #EFE6F2; font-size: 11px; }
+        td.num, th.num { text-align: right; }
+        tr.fds td { background: #FAF7F2; }
+        .pend { color: #C42339; font-weight: 700; }
+        .assinaturas { display: flex; gap: 40px; margin-top: 36px; }
+        .assinaturas div { flex: 1; border-top: 1px solid #240931; padding-top: 4px; text-align: center; }
+        .vazio { max-width: 190mm; margin: 24px auto; }
+        @media print {
+            body { background: #fff; }
+            .barra { display: none; }
+            .folha { margin: 0; padding: 0; max-width: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="barra">
+    <strong th:text="${#lists.size(espelhos)} + ' colaborador(es)'">5 colaboradores</strong>
+    <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
+</div>
+
+<p class="vazio" th:if="${espelhos.isEmpty()}">Nenhum colaborador neste mês.</p>
+
+<section class="folha" th:each="e : ${espelhos}" th:with="f=${e.funcionario()}">
+    <h1>Espelho de ponto · OAKBERRY</h1>
+    <p class="sobre">
+        <strong th:text="${f.nome}">Nome</strong> · matrícula <span th:text="${f.matricula}">0001</span>
+        · <span th:text="${#strings.capitalize(#temporals.monthName(mes.atDay(1)))} + ' de ' + ${mes.year}">Novembro de 2026</span>
+        · <span th:text="${f.jornadaTexto.isEmpty()} ? 'sem jornada definida' : 'jornada ' + ${f.jornadaTexto}">jornada</span>
+    </p>
+    <div class="totais">
+        <span th:text="'Trabalhado: ' + (${e.total().isZero()} ? '0:00' : ${@fmt.horas(e.total())})">Trabalhado</span>
+        <span th:text="'Previsto: ' + (${e.totalPrevisto().isZero()} ? '0:00' : ${@fmt.horas(e.totalPrevisto())})">Previsto</span>
+        <span th:text="'Saldo: ' + ${@fmt.saldo(e.saldo())}">Saldo</span>
+        <span th:text="'Atraso: ' + (${e.totalAtraso().isZero()} ? '0:00' : ${@fmt.horas(e.totalAtraso())})">Atraso</span>
+        <span th:text="'Pendências: ' + ${e.pendencias()}">Pendências</span>
+    </div>
+    <table>
+        <thead><tr><th>Data</th><th>Dia</th><th>Entrada</th><th>Intervalo</th><th>Retorno</th><th>Saída</th>
+            <th class="num">Horas</th><th class="num">Atraso</th><th>Ocorrência / pendência</th></tr></thead>
+        <tbody>
+        <tr th:each="d : ${e.dias()}" th:classappend="${@fmt.fimDeSemana(d.data())} ? 'fds'">
+            <td th:text="${#temporals.format(d.data(), 'dd/MM')}">01/11</td>
+            <td th:text="${@fmt.diaSemana(d.data())}">sáb</td>
+            <td th:each="t : ${tiposMarcacao}"
+                th:text="${d.batida(t) == null} ? '' : ${#temporals.format(d.batida(t).dataHora, 'HH:mm')} + (${d.batida(t).origem.name() == 'AJUSTE_RH'} ? '*' : '')">08:30</td>
+            <td class="num" th:text="${@fmt.horas(d.trabalhado())}">6:00</td>
+            <td class="num" th:text="${@fmt.horas(d.atraso())}"></td>
+            <td>
+                <span th:if="${d.ocorrencia() != null}" th:text="${d.ocorrencia().tipo.rotulo}">Folga</span>
+                <span class="pend" th:if="${d.pendencia() != null}" th:text="${d.pendencia()}">Sem batida</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="sobre">* batida lançada ou corrigida pelo RH. Emitido em <span th:text="${@fmt.data(hoje)}">10/12/2026</span>.</p>
+    <div class="assinaturas">
+        <div>Assinatura do colaborador</div>
+        <div>Assinatura da empresa</div>
+    </div>
+</section>
+</body>
+</html>

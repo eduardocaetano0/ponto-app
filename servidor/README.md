@@ -25,6 +25,7 @@ Os dados ficam em `servidor/dados/` (banco H2 em arquivo, não some ao reiniciar
 - **Folga, falta, atestado, troca de folga, férias, feriado**: para um dia ou um período
   (é assim que se lançam as folgas: o painel não tem mais escala).
 - **Espelho em massa** (página principal): marque um, vários ou todos os funcionários e exporte a planilha só deles.
+- **Relatórios**: inconsistências do mês (pendências e atrasos de todos), espelho em massa para imprimir ou salvar em PDF (um colaborador por página, com assinatura) e espelho em Excel. Quem tem pendência aparece com ⚠ ao lado do nome.
 - **Planilha do mês**: aba de resumo + uma aba por funcionário, com a folha e o registro de todas
   as batidas (hora da foto, hora recebida no servidor, quem alterou e hash SHA-256 da foto).
 
