@@ -12,7 +12,7 @@ import br.com.ponto.servidor.dominio.TipoMarcacao;
 import br.com.ponto.servidor.dominio.TipoOcorrencia;
 import br.com.ponto.servidor.terminal.TerminalService;
 import jakarta.persistence.EntityManager;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +22,7 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -38,7 +39,7 @@ import java.util.UUID;
  */
 @Component
 @Profile("demo")
-class DadosDemo implements CommandLineRunner {
+class DadosDemo implements SmartInitializingSingleton {
 
     private final FuncionarioRepository funcionarios;
     private final MarcacaoRepository marcacoes;
@@ -55,11 +56,17 @@ class DadosDemo implements CommandLineRunner {
         this.em = em;
     }
 
+    // Roda antes de o servidor web abrir a porta. Como CommandLineRunner rodava depois: o Render
+    // acordava, o RH entrava e via a lista vazia até a gravação (numa transação só) terminar.
     @Override
     @Transactional
-    public void run(String... args) throws IOException {
+    public void afterSingletonsInstantiated() {
         if (funcionarios.count() > 0) return;
-        jpeg = fotoDeExemplo();
+        try {
+            jpeg = fotoDeExemplo();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
 
         List<Funcionario> lista = List.of(
                 new Funcionario("0001", "Ana Souza", "1234"),
