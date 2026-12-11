@@ -14,7 +14,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfException;
 
 import java.time.Clock;
 import java.util.List;
@@ -48,7 +50,13 @@ public class SegurancaConfig {
                         .requestMatchers("/login", "/css/**", "/saude", "/error").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/painel", true).permitAll())
-                .logout(l -> l.logoutSuccessUrl("/login?saiu"));
+                .logout(l -> l.logoutSuccessUrl("/login?saiu"))
+                // O site reiniciou (Render acordou ou publicou) e a sessão sumiu: o formulário aberto chega com
+                // um token CSRF velho. Em vez da página de erro 403, volta ao login com aviso. Nada é gravado.
+                .exceptionHandling(e -> e.accessDeniedHandler((req, res, ex) -> {
+                    if (ex instanceof CsrfException) res.sendRedirect(req.getContextPath() + "/login?expirou");
+                    else new AccessDeniedHandlerImpl().handle(req, res, ex);
+                }));
         return http.build();
     }
 

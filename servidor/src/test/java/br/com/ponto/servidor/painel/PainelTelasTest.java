@@ -129,6 +129,16 @@ class PainelTelasTest {
     }
 
     @Test
+    void formularioComTokenVelhoVoltaAoLoginSemGravar() throws Exception {
+        // Site reiniciou e a página aberta manda um token CSRF que não vale mais.
+        Funcionario f = funcionarios.save(new Funcionario("8041", "Token Velho", "4444"));
+        mvc.perform(post("/painel/funcionarios/{id}/excluir", f.getId()).with(csrf().useInvalidToken()))
+                .andExpect(redirectedUrl("/login?expirou"));
+        assertTrue(funcionarios.existsById(f.getId()));
+        mvc.perform(get("/login").param("expirou", "")).andExpect(content().string(containsString("Sua sessão expirou")));
+    }
+
+    @Test
     void editarExcluirEAtivoPelaLista() throws Exception {
         Funcionario semBatida = funcionarios.save(new Funcionario("8031", "Cadastro Errado", "6666"));
         Funcionario comBatida = funcionarios.save(new Funcionario("8032", "Com Batida", "7777"));

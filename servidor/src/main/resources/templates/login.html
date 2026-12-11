@@ -8,6 +8,7 @@
     <p class="sub">Painel do RH</p>
     <p class="aviso erro" th:if="${param.error}">Usuário ou senha incorretos.</p>
     <p class="aviso ok" th:if="${param.saiu}">Você saiu do painel.</p>
+    <p class="aviso erro" th:if="${param.expirou}">Sua sessão expirou (o site reiniciou). Entre de novo e refaça a última ação.</p>
     <form th:action="@{/login}" method="post">
         <label>Usuário <input name="username" autocomplete="username" required autofocus></label>
         <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
